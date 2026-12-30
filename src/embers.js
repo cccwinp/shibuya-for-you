@@ -44,9 +44,14 @@ const fragmentShader=`
  varying vec3 light;
  void main(){
   float r=side*side;
-  float tip=exp(-along*22.);
+  // MSAA can cover a very thin tip without covering the pixel centre.
+  // The interpolated distance then falls outside the physical ribbon.
+  // Bound it before the exponential so a single sample cannot overflow
+  // the HDR target and propagate through every level of the glow.
+  float u=clamp(along,0.,1.);
+  float tip=exp(-u*22.);
   float line=exp(-r*32.)*.72+exp(-r*5.)*.17+exp(-r*3.)*.084;
-  float shadow=pow(max(.0,1.-along),1.8)*mix(.59,1.,varnish);
+  float shadow=pow(1.-u,1.8)*mix(.59,1.,clamp(varnish,0.,1.));
   gl_FragColor=vec4(light*line*shadow*(.536+tip*.936),1.);
  }`;
 const inks={

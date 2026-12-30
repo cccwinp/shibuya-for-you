@@ -5,6 +5,7 @@ import {Afterglow,curtainCall,echoes,screenPoint} from '../src/afterglow.js';
 import {DURATION} from '../src/score.js';
 import {Hanabi,fireworksLight,lightsOut} from '../src/hanabi.js';
 import {cues} from '../src/light.js';
+import {ribbons} from '../src/embers.js';
 
 const box={left:20,top:48,width:840,height:390};
 const eq=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' vs '+b);
@@ -148,5 +149,25 @@ test('Repeated visitors cannot grow the queue without limit or leak shells into 
   const n=log.launch.length;sky.reset();engine.clear();wait(60);
   assert.equal(log.launch.length,n);assert.equal(sky.live.length,0);
   assert.ok(!sky.salute());assert.ok(!engine.cloud.visible);eq(cues.firePower.value,0)
+ }
+});
+
+test('Near-degenerate MSAA tips cannot amplify the exponential outside the ribbon',()=>{
+ for(const small of [false,true]){
+  const g=new T.Group();
+  ribbons(g,[{x:0,y:46,z:-150,time:0,flight:1,kind:'kamuroWillow',size:1.3,palette:'kamuroGold'}],small);
+  const mesh=g.children[0],shader=mesh.material.fragmentShader;
+  // Check the shader bound as well as the HDR failure mode it prevents.
+  assert.match(shader,/float u=clamp\(along,0\.,1\.\);/);
+  assert.match(shader,/float tip=exp\(-u\*22\.\);/);
+  assert.match(shader,/pow\(1\.-u,1\.8\)/);
+  for(const along of [-1e6,-19,-4.2,-.5,0,.015,.72,1,1.0002,4,1e6]){
+   const u=T.MathUtils.clamp(along,0,1),tip=Math.exp(-u*22);
+   const flux=(1-u)**1.8*(.536+tip*.936);
+   assert.ok(Number.isFinite(flux)&&flux>=0&&flux<=1.473);
+   if(along>=0&&along<=1)eq(flux,(1-along)**1.8*(.536+.936*Math.exp(-22*along)));
+  }
+  assert.equal(mesh.geometry.instanceCount,small?68:129);
+  mesh.material.dispose();mesh.geometry.dispose()
  }
 });

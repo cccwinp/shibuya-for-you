@@ -5943,7 +5943,7 @@ surfacePos=position;`),e===0&&(t.vertexShader=`attribute float profile;varying f
           vec3 col = mix(vColorHead, vColorTail, smoothstep(0.05, 0.80, vU));
           col = mix(col, vec3(1.0, 0.99, 0.95), hotTip * 0.86);
 
-          float tailFade = noseFade * pow(1.0 - vU, 1.25);
+          float tailFade = noseFade * pow(1.0 - clamp(vU, 0.0, 1.0), 1.25);
           float lifeFade = smoothstep(0.0, 0.28, vLife) * (0.38 + 0.62 * vLife);
           float alpha = (core + glow) * tailFade * lifeFade * sparkMod;
 
@@ -6086,9 +6086,14 @@ surfacePos=position;`),e===0&&(t.vertexShader=`attribute float profile;varying f
  varying vec3 light;
  void main(){
   float r=side*side;
-  float tip=exp(-along*22.);
+  // MSAA can cover a very thin tip without covering the pixel centre.
+  // The interpolated distance then falls outside the physical ribbon.
+  // Bound it before the exponential so a single sample cannot overflow
+  // the HDR target and propagate through every level of the glow.
+  float u=clamp(along,0.,1.);
+  float tip=exp(-u*22.);
   float line=exp(-r*32.)*.72+exp(-r*5.)*.17+exp(-r*3.)*.084;
-  float shadow=pow(max(.0,1.-along),1.8)*mix(.59,1.,varnish);
+  float shadow=pow(1.-u,1.8)*mix(.59,1.,clamp(varnish,0.,1.));
   gl_FragColor=vec4(light*line*shadow*(.536+tip*.936),1.);
  }`,G5={kamuroGold:[1,.335,.041],pearl:[1,.115,.087],titaniumWhite:[.97,.819,.572],blueHour:[.26,.652,1]}});var x0,H5,W5,zc,v0=vt(()=>{wt();ht();x0={kamuroGold:[1,.51,.116],titaniumWhite:[.943,.895,.772],pearl:[1,.364,.295],blueHour:[.38,.739,1]},H5=`
  attribute vec4 origin,ink;

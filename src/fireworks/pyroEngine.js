@@ -286,7 +286,7 @@ export class PhotorealPyroEngine {
           vec3 col = mix(vColorHead, vColorTail, smoothstep(0.05, 0.80, vU));
           col = mix(col, vec3(1.0, 0.99, 0.95), hotTip * 0.86);
 
-          float tailFade = noseFade * pow(1.0 - vU, 1.25);
+          float tailFade = noseFade * pow(1.0 - clamp(vU, 0.0, 1.0), 1.25);
           float lifeFade = smoothstep(0.0, 0.28, vLife) * (0.38 + 0.62 * vLife);
           float alpha = (core + glow) * tailFade * lifeFade * sparkMod;
 
