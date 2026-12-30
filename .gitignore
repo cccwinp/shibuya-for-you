@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.log
+*.zip
+*.local.html
+assets/still*.jpg
+assets/scene*.jpg
+*.mp4
+*.psd
+*.pdf
+.env.local
+personal/
+私人礼物*/
