@@ -6,6 +6,7 @@ import {DURATION} from '../src/score.js';
 import {Hanabi,fireworksLight,lightsOut} from '../src/hanabi.js';
 import {cues} from '../src/light.js';
 import {ribbons} from '../src/embers.js';
+import {PhotorealPyroEngine} from '../src/fireworks/pyroEngine.js';
 
 const box={left:20,top:48,width:840,height:390};
 const eq=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' vs '+b);
@@ -150,6 +151,55 @@ test('Repeated visitors cannot grow the queue without limit or leak shells into 
   assert.equal(log.launch.length,n);assert.equal(sky.live.length,0);
   assert.ok(!sky.salute());assert.ok(!engine.cloud.visible);eq(cues.firePower.value,0)
  }
+});
+
+// Exercise the production allocator and integrator without textures or WebGL.
+// A tiny pool reproduces the same wrap as the two dense late volleys.
+function crowdedSky(capacity){
+ const fx=Object.assign(Object.create(PhotorealPyroEngine.prototype),{
+  rockets:[],maxRays:capacity,activeRays:0,rayOverwriteCursor:0,
+  rays:Array.from({length:capacity},()=>({
+   cHead:new T.Color(),cTail:new T.Color(),
+   hx:new Float32Array(16),hy:new Float32Array(16),hz:new Float32Array(16)
+  })),
+  densityScale:1,damping:[],activeSparks:0,maxSmoke:0,maxFlashes:0,
+  ribbonMat:{uniforms:{uTime:{}}},sparkMat:{uniforms:{uTime:{},uBokehBoost:{value:0}}},
+  bokehBoost:0,lastFlashEnergy:0,_spawnSpark(){}
+ });
+ const launch=()=>fx.launchRocket(new T.Vector3(0,100,-80),{
+  startPos:new T.Vector3(0,10,-80),curveArcX:0,flightTime:1,visualOnly:true
+ });
+ const star=()=>fx._spawnRay(90,80,-80,2,1,1,new T.Color(),new T.Color(),3,.3,.972,8,0);
+ const step=()=>fx.update(0,1/60,1/60,false);
+ return {fx,launch,star,step}
+}
+
+test('Live rocket trails survive eviction, compaction and repeated full-pool wraps',()=>{
+ const {fx,launch,star,step}=crowdedSky(4);
+ const dying=star();launch();star();launch();
+ const tails=fx.rockets.map(k=>k.tailRay);
+ dying.life=.0001;step(); // move the second rocket to the first slot
+ assert.equal(fx.rays[0],tails[1]);
+ for(let i=0;i<30;i++){
+  assert.ok(!tails.includes(star()),'a burst took an in-flight trail');
+  step();
+  for(const t of tails)assert.ok(t.hx.every(x=>x===0),'trail bridged unrelated shells')
+ }
+ for(let i=0;i<31;i++)step();
+ assert.equal(fx.rockets.length,0);
+ const recycled=new Set(Array.from({length:4},star));
+ assert.equal(recycled.size,4);
+ assert.ok(tails.every(t=>recycled.has(t)))
+});
+
+test('Even a pool entirely occupied by rockets cannot have two writers per trail',()=>{
+ const {fx,launch,star,step}=crowdedSky(1);
+ launch();const burst=star();step();
+ assert.ok(!burst||burst.hx[0]>89);
+ launch();step();
+ assert.equal(fx.rockets.length,2);
+ const tails=fx.rockets.map(k=>k.tailRay).filter(Boolean);
+ assert.equal(tails.length,1)
 });
 
 test('Near-degenerate MSAA tips cannot amplify the exponential outside the ribbon',()=>{

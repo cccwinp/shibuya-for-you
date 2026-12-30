@@ -126,6 +126,7 @@ export class PhotorealPyroEngine {
     for (let i = 0; i < this.maxRays; i++) {
       this.rays[i] = {
         active: false,
+        owner: null,
         staticDirty: true,
         life: 0,
         maxLife: 1,
@@ -535,8 +536,18 @@ export class PhotorealPyroEngine {
     if (this.activeRays < this.maxRays) {
       r = this.rays[this.activeRays++];
     } else {
-      r = this.rays[this.rayOverwriteCursor];
-      this.rayOverwriteCursor = (this.rayOverwriteCursor + 1) % this.maxRays;
+      // A rocket writes the head of its own trail until detonation. Recycling
+      // that object mid-flight would join the new star to the old rocket.
+      const first = this.rayOverwriteCursor;
+      do {
+        r = this.rays[this.rayOverwriteCursor];
+        this.rayOverwriteCursor = (this.rayOverwriteCursor + 1) % this.maxRays;
+      } while (r.owner && this.rayOverwriteCursor !== first);
+    }
+    // Bounded fallback for a pool made up entirely of live rockets.
+    if (r.owner) {
+      r.owner.tailRay = null;
+      r.owner = null;
     }
     r.active = true;
     r.staticDirty = true;
@@ -625,7 +636,7 @@ export class PhotorealPyroEngine {
         );
 
     const pal = PYRO_PALETTES[palette] || PYRO_PALETTES.kamuroGold;
-    // Rocket holds direct object reference `tailRay` -> 100% safe under O(1) active-ray compaction swaps!
+    // Keep ownership on the ray object so it follows compaction swaps.
     const tr = this._allocRay();
     tr.life = 1.0;
     tr.maxLife = (opts.flightTime || 0.74) + 0.78;
@@ -646,7 +657,7 @@ export class PhotorealPyroEngine {
       this.onLaunchAudio(start, !!opts.isBeam2027);
     }
 
-    this.rockets.push({
+    const rocket = {
       startPos: start.clone(),
       pos: start,
       target: targetPos.clone(),
@@ -663,7 +674,9 @@ export class PhotorealPyroEngine {
       curveArcX: opts.curveArcX !== undefined ? opts.curveArcX : (Math.random() - 0.5) * 14,
       tailRay: tr,
       onDetonate: opts.onDetonate || null,
-    });
+    };
+    tr.owner = rocket;
+    this.rockets.push(rocket);
   }
 
   detonate(center, type = 'chrysanthemum', scale = 1.38, paletteKey = 'kamuroGold', facingQuat = null, isDistant = false) {
@@ -828,6 +841,7 @@ export class PhotorealPyroEngine {
       }
 
       if (p >= 1) {
+        if (tr) tr.owner = null;
         if (!rk.visualOnly) {
           this.detonate(rk.target, rk.type, rk.scale, rk.palette, rk.facingQuat, rk.isDistant);
         }

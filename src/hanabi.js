@@ -144,7 +144,10 @@ export class Hanabi{
   fx.ribbonMat.uniforms.uAspect.value=w/h
  }
  clear(){
-  let fx=this.fx;fx.rockets.length=0;
+  const fx=this.fx;
+  for(const rocket of fx.rockets)if(rocket.tailRay)rocket.tailRay.owner=null;
+  fx.rockets.length=0;
+  fx.rayOverwriteCursor=fx.sparkOverwriteCursor=0;
   fx.activeRays=fx.activeSparks=fx.lastFlashEnergy=0;
   fx.ribbonMesh.geometry.setDrawRange(0,0);fx.sparkPoints.geometry.setDrawRange(0,0);
   fx._sparkStaticMin=0;fx._sparkStaticMax=-1;
