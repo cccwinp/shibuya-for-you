@@ -2,6 +2,7 @@ import * as T from 'three';
 import {ease,clamp,$} from './util.js';
 import {screenPoint} from './afterglow.js';
 import {sight,between} from './director.js';
+import {HOUSE} from './sequence.js';
 
 // A phone can be used lying sideways while the browser remains in portrait.
 // Only deltas from the last sample are added to the view. Never open a camera.
@@ -72,26 +73,50 @@ export class Reprise{
   this.show.state='inspect';
   this.origin=[...p.framing,0];this.endPose=sight(site,p.x,p.z,h,lens);
   this.m=m;this.index=m.userData.index??0;this.age=this.time=0;this.closing=false;
-  this.show.stateUI();p.hold(true);this.step(0);
-  // The first turn of the page starts on the cabinet the visitor tapped.
-  this.prev=m.userData.signal??this.prev;return true
+  this.home=this.to=m.userData.signal;
+  this.show.stateUI();p.hold(true);this.step(0);return true
  }
  step(k){
+  if(this.closing)return;
   const n=this.show.panels.gallerySize;
-  this.prev=this.show.panels.galleryFrame(this.index);this.index=(this.index+n+k)%n;this.age=0;
+  this.index=(this.index+n+k)%n;
+  this.turn(this.show.panels.galleryFrame(this.index));
   $('position').textContent=String(this.index+1).padStart(2,'0')+'  /  '+String(n).padStart(2,'0')
+ }
+ turn(frame){
+  this.prev=this.to;this.to=frame;this.age=0;this.arrange(true)
+ }
+ // The street clock is paused in close-up. Exchange with the cabinet that
+ // owns this photo, reserving both sides of a page turn until it settles.
+ arrange(blending){
+  const {panels,t}=this.show;
+  panels.cue(t);
+  if(!panels.frames.length)return;
+  for(const m of panels.panels){
+   const pic=m.userData.signal;
+   if(!m.visible||m===this.m||pic>=HOUSE)continue;
+   if(pic!==this.to&&!(blending&&pic===this.prev))continue;
+   const canSwap=pic===this.to&&this.home<HOUSE&&(!blending||this.prev!==this.home);
+   const num=canSwap?this.home:panels.standby(m);
+   panels.expose(m,{num,prior:num,age:3,x:1})
+  }
  }
  update(dt){
   const s=this.show;
   this.time=clamp(this.time+(this.closing?-dt:dt)/.863);
+  if(this.age<.352&&this.age+dt>=.352)this.arrange(false);
   this.age+=dt;
   const weight=ease(this.time);
   s.player.frame(between(this.origin,this.endPose,weight),weight);
   const fit=ease((this.time-.16)/.84);
-  s.panels.expose(this.m,{num:s.panels.galleryFrame(this.index),prior:this.prev,fit,age:this.age,x:ease(this.age/.352),first:false});
+  s.panels.expose(this.m,{num:this.to,prior:this.prev,fit,age:this.age,x:ease(this.age/.352),first:false});
   if(this.closing&&this.time===0){
-   this.m.uniforms.keepFull.value=s.panels.keepFull?1:0;s.state='after';s.player.resume();s.stateUI()
+   s.panels.cue(s.t);s.state='after';s.player.resume();s.stateUI()
   }
  }
- close(){this.closing=true}
+ close(){
+  if(this.closing)return;
+  this.closing=true;
+  if(this.to!==this.home)this.turn(this.home)
+ }
 }

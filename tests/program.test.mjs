@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HOUSE,runningOrder,boxProgram,nowPlaying,cuts} from '../src/sequence.js';
+import {HOUSE,galleryProgram,runningOrder,boxProgram,nowPlaying,cuts} from '../src/sequence.js';
 import {channels} from '../src/house.js';
 import {opening,direct} from '../src/director.js';
 import {program} from '../src/hanabi.js';
@@ -31,7 +31,7 @@ test('Standalone sculpture keeps the positions and indices of the original baked
 
 test('Every uploaded still takes a featured slot before ignition on all approaches',()=>{
  for(let n=0;n<=16;n++)for(let side of [9,4,5,19,10]){
-  const valid=p=>Number.isInteger(p)&&((p>=0&&p<n)||(n<14&&p>=HOUSE&&p<HOUSE+channels));
+  const valid=p=>Number.isInteger(p)&&((p>=0&&p<n)||(p>=HOUSE&&p<HOUSE+channels));
   const score=runningOrder(n,side),seen=new Set();
   for(let [t,p,id]of score.reel){
    const on=t+.82;
@@ -40,6 +40,7 @@ test('Every uploaded still takes a featured slot before ignition on all approach
    const m=boxProgram(score.events[id],on);
    assert.equal(m.num,p,'Album '+n+' route '+side+' at '+t);
    assert.equal(m.x,1);assert.ok(valid(p));
+   if(n>=14)assert.ok(p<n);
    if(p<n)seen.add(p)
   }
   assert.equal(seen.size,n);
@@ -251,13 +252,46 @@ test('The camera rises through every volley, holds the last shell, then returns 
  }
 });
 
+test('Photos premiere in order and never share a cabinet, even inside a fade',()=>{
+ for(let n=0;n<=16;n++)for(const side of [9,4,5,10,19]){
+  const {events,reel}=runningOrder(n,side);
+  const times=new Set([0,30,45,46.5779,46.578,46.91,51.866,54,56.01,95]);
+  for(const list of events)for(const e of list){
+   for(const t of [e.start,e.at,e.start+e.span]){
+    times.add(t-.00001);times.add(t);times.add(t+.00001)
+   }
+  }
+  for(let i=0;i<n;i++){
+   const debut=reel.find(row=>row[1]===i);
+   const plays=events.flat().filter(e=>e.frame===i).sort((a,b)=>a.at-b.at);
+   assert.equal(plays[0].at,debut[0]);assert.ok(plays[0].hero);
+   assert.ok(plays.filter(e=>!e.hero).length<=1)
+  }
+  for(const t of times){
+   const active=new Set();
+   for(const list of events){
+    const f=galleryProgram(list,t,n);
+    if(!f)continue;
+    for(const k of new Set([f.num,...(f.x<1?[f.prior]:[])])){
+     if(k>=HOUSE)continue;
+     assert.ok(k<n&&!active.has(k),'Album '+n+' route '+side+' time '+t+' repeat '+k);
+     active.add(k)
+    }
+   }
+   if(t>=29)assert.equal(active.size,n,'Incomplete wall '+[n,side,t])
+  }
+ }
+});
 test('The last hero switch resolves quickly and a neighbour keeps a different photo',()=>{
  const {events}=runningOrder(14,9);
  const screen=(id,t)=>boxProgram(events[id],t);
  assert.equal(screen(19,25.11).x,1);
  assert.equal(screen(19,25.11).num,13);
  assert.notEqual(screen(13,20.24).num,screen(10,20.24).num);
- assert.equal(screen(13,20.24).num,2);
+ // The narrow sign preserves its native typography. Photo 2 now gets
+ // a larger portrait cabinet and never doubles as a sliver beside photo 11.
+ assert.equal(screen(13,20.24).num,HOUSE+3);
+ assert.equal(screen(15,20.24).num,2);
 });
 
 import {pixelPitch} from '../src/clarity.js';

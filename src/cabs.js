@@ -446,9 +446,10 @@ function build(i,small){
 
 // Contact on the pavement and the two pools from dipped headlights. The
 // planar pass already supplies the long specular component of the lights.
+const beamOffset=2.639;
 function shadows(rear,front){
  const g=new T.PlaneGeometry(4.7,11.66);
- g.rotateX(-Math.PI*.5);g.translate(0,.009,2.639);
+ g.rotateX(-Math.PI*.5);g.translate(0,.009,beamOffset);
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,
   uniforms:{contactAxles:{value:new T.Vector2(rear,front)}},
   vertexShader:`varying vec2 st;void main(){
@@ -601,33 +602,53 @@ export function traffic(scene,small){
    // A cab, its trim and its contact shadow are one rigid transform.
    if(parts.length)inst.instanceMatrix=parts[0].instanceMatrix;
    else inst.instanceMatrix.setUsage(T.DynamicDrawUsage);
-   inst.frustumCulled=false;
+   inst.frustumCulled=inst.matrixAutoUpdate=false;
    inst.renderOrder=src.renderOrder;scene.add(inst);parts.push(inst)
   }
   units.push({list,parts,fade,turns})
  }
  const lamps=lampPool(),nearby=[];
- return (t,player)=>{
+ // Keep all cars and their headlight spill in the simulation. The final
+ // lens can be different from the visitor's position during the show.
+ function update(t,player,defer=false){
   const p=arrival(t);nearby.length=0;
   let moving=false;
-  for(let {list,parts,fade,turns} of units){
+  for(const {list}of units)for(const car of list){
+   const {x,z}=car;
+   if(!placeCar(car,p,player))continue;
+   if(!moving&&(x!==car.x||z!==car.z))moving=(player.x-car.x)**2+(player.z-car.z)**2<26*26;
+   nearby.push(car)
+  }
+  lamps(t,nearby);
+  if(!defer)update.submit();
+  return moving
+ }
+ // A sphere centred on y=0 is identical in the reflected camera. Widen
+ // the projection by the pavement's actual guard band and include the
+ // full 4.7 × 11.66 m headlight/shadow plane as well as the spinning tyres.
+ const view=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),6.51);
+ update.submit=(camera,guard=1)=>{
+  if(camera){
+   camera.updateMatrixWorld();
+   vp.copy(camera.projectionMatrix);vp.elements[0]/=guard;vp.elements[5]/=guard;
+   view.setFromProjectionMatrix(vp.multiply(camera.matrixWorldInverse))
+  }
+  for(const {list,parts,fade,turns}of units){
    let n=0;
    for(const car of list){
-    const x=car.x,z=car.z;
-    if(!placeCar(car,p,player))continue;
-    // A passing wheel and its wet-road image must advance together
-    // even if the observer is standing absolutely still.
-    if(!moving&&(x!==car.x||z!==car.z))moving=(player.x-car.x)**2+(player.z-car.z)**2<26*26;
-    nearby.push(car);
+    if(!car.depth)continue;
+    bounds.center.set(car.x+beamOffset*car.u,0,car.z+beamOffset*car.v);
+    // Three records a transparent batch's initial sort centre on its first
+    // draw. Populate that view in full to keep glass blending order stable.
+    if(camera&&parts[0].boundingSphere&&!view.intersectsSphere(bounds))continue;
     transform.position.set(car.x,0,car.z);transform.rotation.y=car.yaw;
     fade.setX(n,car.depth);turns.setXY(n,car.left,car.right);
     transform.updateMatrix();
-    parts[0].setMatrixAt(n,transform.matrix);
-    n++
+    parts[0].setMatrixAt(n++,transform.matrix)
    }
    if(n)parts[0].instanceMatrix.needsUpdate=turns.needsUpdate=fade.needsUpdate=true;
-   for(let part of parts)part.count=n
+   for(const part of parts){part.count=n;part.visible=n>0}
   }
-  lamps(t,nearby);return moving
- }
+ };
+ return update
 }

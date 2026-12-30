@@ -162,16 +162,25 @@ export function studio(show){
   const chosen=Array.from(photos.files);photos.value='';
   if(!chosen.length)return;
   const rows=mode==='more'?data.items.slice():[];
-  const take=chosen.slice(0,16-rows.length);
   lock(true);
-  let read=0;
+  let read=0,repeated=0,failed=0;
   try{
-   for(let [i,file]of take.entries()){
-    status('正在处理 '+(i+1)+' / '+take.length);
-    try{rows.push(await jpeg(file));read++}catch{/* Keep the previous set if decoding fails. */}
+   for(const [i,file]of chosen.entries()){
+    if(rows.length===16)break;
+    status('正在处理 '+(i+1)+' / '+chosen.length);
+    try{
+     const photo=await jpeg(file);
+     if(rows.includes(photo)){repeated++;continue}
+     rows.push(photo);read++
+    }catch{failed++}
    }
    if(read){data.items=rows;data.keepFull=true;delete data.focus;render()}
-   status(!read?'照片无法读取，请选 JPG 或 PNG':take.length<chosen.length?'最多 16 张，超出的照片没有加入':read<take.length?'部分照片无法读取，已加入 '+read+' 张':'已选择 '+rows.length+' 张')
+   const messages=[];
+   if(read)messages.push('已选择 '+rows.length+' 张');
+   if(repeated)messages.push('已跳过 '+repeated+' 张重复照片');
+   if(failed)messages.push(failed+' 张无法读取，请选 JPG 或 PNG');
+   if(read+repeated+failed<chosen.length)messages.push('最多 16 张，超出的照片没有加入');
+   status(messages.join('　'))
   }finally{lock(false)}
  };
  $('pickAudio').onclick=()=>$('audioFile').click();
@@ -190,8 +199,8 @@ export function studio(show){
    const cache=new Map([...show.panels.commercials,...show.panels.frames].map(f=>[f.src,{fit:f.fit,ready:f}]));
    const loaded=reuse?show.panels.frames:await prepareAlbum(album.items,show.small,cache);
    await show.sound.custom(album.audio);
-   show.panels.replace(loaded,album.keepFull,album.focus);show.data=album;
    show.panels.gift.set(album);
+   show.panels.replace(loaded,album.keepFull,album.focus);show.data=album;
    show.panels.letters.set(show.panels.gift.copy.lines);show.preload?.();
    boardId=visit;
    lock(false);show.street();

@@ -278,3 +278,59 @@ test('street polygon holes and building boundaries still agree with the surveyed
  }finally{blockers.length=mark}
  t.diagnostic('25,921 street locations plus surveyed vertices and a temporary obstacle')
 });
+
+// The visual cull may skip a cab only when neither the eye nor the full
+// wet-road camera can see its body, spinning wheels or headlight footprint.
+for(const small of [false,true])test('Cab visibility includes the entire mirrored beam, small='+small,t=>{
+ const {scene,update}=buildFleet(small),parts=scene.children;
+ const centre=new T.Vector3(0,0,2.639),hull=new T.Sphere(centre,6.51);
+ const masks=parts.filter(m=>m.material.uniforms?.contactAxles),car=new T.Matrix4();
+ const p=new T.Vector3();
+ for(const m of parts){
+  const {position,uv}=m.geometry.attributes;
+  for(let i=0;i<position.count;i++){
+   p.fromBufferAttribute(position,i);
+   if(m.material.userData.axles&&uv.getX(i)>.5){
+    const z=m.material.userData.axles[p.z<0?0:1];
+    assert.ok(hypot(p.x,.341,z-centre.z)+hypot(p.y-.341,p.z-z)<hull.radius)
+   }else assert.ok(hull.containsPoint(p))
+  }
+ }
+ update(start,curb);
+ for(const m of parts)m.computeBoundingSphere();
+ const cam=new T.PerspectiveCamera(57,1.8,.089,768),mirror=cam.clone(),clip=new T.Matrix4();
+ const frustum=c=>{
+  c.updateProjectionMatrix();c.updateMatrixWorld();
+  return new T.Frustum().setFromProjectionMatrix(clip.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse))
+ };
+ const poses=m=>Array.from({length:m.count},(_,i)=>{
+  m.getMatrixAt(i,car);
+  const c=centre.clone().applyMatrix4(car);
+  return [c,car.elements.join(',')]
+ });
+ let clipped=0,kept=0,reflected=0;
+ for(let k=0;k<96;k++){
+  const a=k*.492;cam.fov=20+44*(.5+.5*sin(a*.31));cam.aspect=small?2.15:1.778;
+  cam.position.set(10*cos(a*.221),1.65+.27*cos(a),14*sin(a*.143));
+  cam.rotation.set(.74*sin(a*.64),a,.059*cos(a*.13),'YXZ');
+  const band=1.113;mirror.copy(cam);mirror.zoom=cam.zoom/band;mirror.position.y*=-1;
+  mirror.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z,'YXZ');
+  const f=frustum(cam),r=frustum(mirror);
+  update(start+cycle*k/96,curb);
+  const full=masks.map(poses),lights=[...cues.headlampGain.value];
+  update.submit(cam,band);
+  assert.deepEqual([...cues.headlampGain.value],lights);
+  for(const [j,m]of masks.entries()){
+   const seen=new Set(poses(m).map(v=>v[1]));
+   for(const [c,key]of full[j]){
+    const box=new T.Sphere(c,6.51);
+    if(!f.intersectsSphere(box)&&r.intersectsSphere(box))reflected++;
+    if(f.intersectsSphere(box)||r.intersectsSphere(box))assert.ok(seen.has(key));
+    if(seen.has(key))kept++;else clipped++
+   }
+  }
+  for(const m of parts)assert.equal(m.visible,m.count>0)
+ }
+ assert.ok(clipped>kept&&reflected>0);
+ t.diagnostic(kept+' retained, '+clipped+' out of frame, '+reflected+' require the reflection margin')
+});

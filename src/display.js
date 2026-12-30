@@ -7,7 +7,7 @@ import {canvas,ease,mix,clamp,tightMemory} from './util.js';
 import {cues} from './light.js';
 import {probe} from './enamel.js';
 import {diode} from './diode.js';
-import {HOUSE,boxProgram,runningOrder,nowPlaying} from './sequence.js';
+import {HOUSE,galleryProgram,runningOrder,nowPlaying} from './sequence.js';
 import {HouseAds,channels} from './house.js';
 import {lettering} from './ads.js';
 
@@ -167,11 +167,15 @@ export class Screens{
  }
  get gallerySize(){return this.frames.length||channels}
  galleryFrame(k){return this.frames.length?k:HOUSE+k}
- image(code,m){return code<HOUSE?this.frames[code]:this.house.frame(code,m.uniforms.ratio.value)}
+ image(code,m){return code<HOUSE?this.frames[code]:this.house.frame(code,m.uniforms.ratio.value,m.userData.channel)}
+ // Each cabinet shape already has a house print in the street set.
+ standby(m){
+  for(let code of [2,4,0,3,1])if(this.image(HOUSE+code,m))return HOUSE+code
+ }
  prepareAds(){
   const n=this.frames.length;
   this.graphic=n<14||!this.commercials.length;
-  this.house.prepare(this.sites,this.score.events,n,this.graphic);
+  this.house.prepare(this.sites,this.score.events,n,this.graphic,this.gift.copy.name);
   for(const m of this.panels){m.userData.index=0;m.userData.signal=null;m.userData.left=m.userData.right=null}
  }
  // Include the off-screen album and captions, even during a context reset.
@@ -303,17 +307,7 @@ export class Screens{
    m.uniforms.boardClock.value=t+1.287+(this.street||0);
    const substitute=({0:19,7:10,3:11,1:9,2:9})[id];
    if(substitute!==undefined&&t>=this.score.events[substitute][0].start){m.visible=false;continue}
-   let f=boxProgram(this.score.events[id],t);
-   if(t>46.52&&f&&n>1){
-    // Keep the neighbouring bays together even during the relaxed coda.
-    const rank=({4:3,23:2,22:4,5:5,21:6,16:7,17:8,18:9,9:10,11:11,10:12,19:1})[id]??id;
-    const beat=(t-46.52-.058*rank)/5.288;
-    let k=Math.floor(beat);
-    if(k>=0){
-     const index=f.num>=HOUSE?rank%n:f.num;
-     f={num:(index+k+1)%n,prior:k?(index+k)%n:f.num,x:ease((beat-k)/.048),age:(beat-k)*5.288,priorAge:k?5.288:f.age,first:false}
-    }
-   }
+   const f=galleryProgram(this.score.events[id],t,n);
    if(f)this.expose(m,f);
    else {
     this.commercialsAt(m,(this.street||0)+1.287+Math.min(t,-.277),breath);

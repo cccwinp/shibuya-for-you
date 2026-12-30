@@ -47,67 +47,71 @@ export function sheet(n){
   return [at,frame,id]
  })
 }
+// Each photograph has a premiere. A few seconds later it may settle in
+// one other cabinet. The surrounding posters keep their own typography.
+// [cabinet, switch on, house print, earlier solo, move to the gallery]
+const wings=[
+ [23,cuts.corner,4,0,21.444], [22,cuts.corner,0,cuts.echo,22.542],
+ [5,cuts.corner,2,cuts.water,25.096], [21,cuts.corner,3,cuts.east,22.647],
+ [16,7.812,1,cuts.glass,15.105], [17,7.864,3,cuts.double,16.836],
+ [18,7.916,0,cuts.triple,17.625], [20,10.194,0,6.238,10.194],
+ [15,11.351,2,cuts.corner,11.351], [14,11.289,4,cuts.home,28.151],
+ [8,10.14,1,cuts.reverse,25.212],
+ [6,5.622,2], [13,10.034,3], [12,10.079,2]
+];
 export function runningOrder(n,side=9){
  const reel=sheet(n),events=Array.from({length:24},()=>[]);
- const place=(id,at,frame,hero=false)=>events[id].push({at,frame,hero,cut:edits.has(at)});
- const lookup=k=>reel.find(r=>r[0]===cuesheet[k][0])[1];
- // Start with the real corner that received the last look.
+ // Only the first exchange follows the visitor's direction.
  if(side!==9){
-  const next=({4:22,5:4,10:10,19:9})[side];
-  reel[0][2]=side;reel[1][2]=next;
-  if(side===10){place(13,2.942,lookup(0));place(8,3.309,lookup(1))}
-  if(side===19)place(11,4.464,lookup(0));
-  for(let id of [9,11])if(id!==next)place(id,6.421+id*.118,lookup(id===9?0:1))
+  reel[0][2]=side;
+  reel[1][2]=({4:22,5:4,10:10,19:9})[side]
  }
- // In the first movement every light arrives independently.
- for(const [t,j,id]of reel)place(id,t,j,true);
- // All five bays share a roof. Land as one on the cut, then let the
- // reply move around the curve, from the flank to the opposite edge.
- const roof=(at,rows)=>rows.forEach(([id,dt,j])=>place(id,at+dt,lookup(j)));
- roof(cuts.corner,[[23,0,0],[22,0,1],[5,0,0],[21,0,2]]);
- roof(cuts.reply,[[21,-.111,1],[5,-.071,2],[22,-.037,0],[23,.046,2]]);
- place(6,5.622,lookup(0));
- [16,17,18].forEach((id,k)=>place(id,7.812+k*.052,lookup(k)));
- place(13,10.034,lookup(2));place(8,10.14,lookup(0));
- place(12,10.079,lookup(1));place(20,10.194,lookup(3));
- place(14,11.289,lookup(4));place(15,11.351,lookup(5));
- place(9,12.809,lookup(5));place(11,13.121,lookup(6));
- place(4,14.061,lookup(7));place(5,14.132,lookup(6));
- // The downbeat sends the earlier photographs back across the whole street.
- [9,11,15,14,13,10,20,12,6,4,5,16,17,18,8].forEach((id,k)=>
-  place(id,15.047+.034*k,lookup([7,6,5,2,3,0,1,4,0,8,1,0,1,2,8][k])));
- place(21,14.365,lookup(5));place(22,15.412,lookup(8));place(23,15.458,lookup(6));
- place(4,17.521,lookup(9));place(19,17.805,lookup(9));
- place(13,20.011,lookup(2));place(20,20.087,lookup(9));
- place(9,20.613,lookup(11));place(4,20.925,lookup(11));
- place(14,21.233,lookup(11));place(11,21.553,lookup(5));place(5,22.563,lookup(12));
- // Warm-to-blue sweep, followed by one still face held through the lift.
- [16,17,18,15,14,8,12,20,10,4,6,11,9].forEach((id,k)=>
-  place(id,22.542+k*.043,lookup([6,7,8,2,4,0,10,9,12,12,5,11,12][k])));
- [15,14,9,4,10,17].forEach((id,k)=>
-  place(id,25.008+.0625*k,lookup(13)));
- // The panorama resolves into the album, with the last portrait on QFRONT.
- const wall=[9,11,15,14,10,13,4,5,16,17,18,20,12,6,8];
- wall.forEach((id,k)=>{
-  const frame=lookup([12,11,8,6,4,5,2,3,0,1,9,10,7,0,1][k]);
-  // Hold a person across the square even with a single-photo gift.
-  place(id,36.51+k*.108,n&&n<14&&frame>=HOUSE&&[9,10,4].includes(id)?k%n:frame)
- });
- for(const list of events){
-  list.sort((a,b)=>a.at-b.at);
-  for(let i=list.length-1;i>0;i--){
-   // A repeated picture is a hold. Restarting its crop looks like a jump.
-   if(list[i].frame===list[i-1].frame)list.splice(i,1)
-  }
-  for(let i=0;i<list.length;i++){
-   const a=list[i];
-   // A cabinet refresh has a short local exposure on both sides of
-   // its beat. On the first piano note nothing is disclosed in advance.
-   a.span=a.cut?0:a.at>35?.18:a.hero?.069:.094;
-   a.start=a.at-(i||a.hero&&a.at>0?a.span*.5:0)
-  }
+ const last=new Map(),plan=[],owners=new Map();
+ for(const [at,frame,id]of reel){
+  plan.push({at,frame,id,hero:true});
+  if(frame<HOUSE)last.set(frame,at)
+ }
+ // A single-photo reprise still belongs to the main screen. Never send a
+ // future portrait to the edges or move a photo off its final solo board.
+ for(const [id,on,print,solo,move]of wings){
+  const item=reel.find(r=>r[0]===solo);
+  const transfer=item&&last.get(item[1])===solo&&item[2]!==id&&
+   (solo!==cuts.reverse||n===16);
+  if(!transfer||move!==on)plan.push({id,at:on,frame:HOUSE+print,fill:true});
+  if(transfer)plan.push({id,at:move,frame:item[1]})
+ }
+ // At the second roof beat the fashion poster quietly takes the name.
+ // Leave that bay alone if the visitor chose it as a solo screen.
+ if(reel[1][2]!==22)plan.push({id:22,at:cuts.reply-.037,frame:HOUSE+1});
+ for(const id of [9,11])plan.push({id,at:6.421+id*.118,frame:HOUSE+(id===9?0:1),fill:true});
+ const show=(id,at,frame,hero=false)=>{
+  const list=events[id],prior=list.at(-1)?.frame;
+  if(prior===frame)return;
+  if(prior<HOUSE)owners.delete(prior);
+  if(frame<HOUSE)owners.set(frame,id);
+  list.push({at,frame,hero,cut:edits.has(at)})
+ };
+ for(const {at,id,frame,hero,fill}of plan.sort((a,b)=>a.at-b.at)){
+  if(fill&&events[id].length)continue;
+  const old=owners.get(frame);
+  if(old!==undefined&&old!==id)show(old,at-.21,HOUSE+(old%5));
+  show(id,at,frame,hero)
+ }
+ for(const list of events)for(const [i,a]of list.entries()){
+  a.span=a.cut?0:a.hero?.069:.094;
+  a.start=a.at-(i||a.hero&&a.at>0?a.span*.5:0)
  }
  return {events,reel,side}
+}
+
+// After the fireworks the gallery advances as one ring. Cabinets occupied
+// by street graphics stay put. The LED pulse belongs to the new photograph.
+export function galleryProgram(list,t,n){
+ const f=boxProgram(list,t);
+ if(!f||t<46.578||n<2||f.num>=HOUSE)return f;
+ const elapsed=t-46.578,turn=Math.floor(elapsed/5.288);
+ const num=(f.num+turn+1)%n,age=elapsed-turn*5.288;
+ return {num,prior:num,x:1,age,priorAge:age,first:false}
 }
 
 export function nowPlaying(score,t){

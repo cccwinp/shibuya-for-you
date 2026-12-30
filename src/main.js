@@ -112,10 +112,11 @@ async function start(){
   else{t+=dt;cues.rainTime.value=t}
   cues.streetTime.value=t;
   active=active||moving||directed;
-  lamps(interval(t));active=autos(t,player)||active;
+  lamps(interval(t));active=autos(t,player,true)||active;
   people(t,player);road.wakes.step(people.casters,t);trains(t)
  }
  function draw(force=false){
+  autos.submit(camera,road.u.guardBand.value);
   road.reflect(renderer,scene,camera,force||active,people.casters);
   lens.render(renderer,scene,camera);concert?.capture(renderer.domElement);active=false
  }

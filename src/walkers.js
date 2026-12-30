@@ -934,10 +934,15 @@ export function walkers(scene,small,camera){
   add({x:lane.from[0],z:lane.from[1],u:Math.sin(yaw),v:Math.cos(yaw),yaw,d,len:span,
    start,goal,right:w,delay:.079+.512*rnd()+.545*row,duration:(goal-start)/(1.93+.307*rnd())})
  }
+ const firstBatch=scene.children.length;
  const slots=sets.flatMap((a,i)=>a.length?[sew(scene,i,a,rnd,false),sew(scene,i,a,rnd,true)]:[]),shadows=footprint(scene,actors.length);
  for(let j=0;j<slots.length;j+=2)mirrorCrowd(scene,slots[j],slots[j+1]);
  const lead=SHOW?sew(scene,7,[{}],random(1144),false,true):null;
  if(lead)lead.canopy.instanceCount=lead.g.instanceCount=0;
+ // These meshes move through attributes, not object transforms. An empty
+ // near or far group has no uniforms or vertex bindings to submit.
+ const batches=scene.children.slice(firstBatch).filter(o=>o.geometry?.isInstancedBufferGeometry);
+ for(const m of batches)m.matrixAutoUpdate=false;
  function wipe(){
   if(!lead)return;
   const {g,canopy,pos,act,tint,trim}=lead;
@@ -1142,7 +1147,8 @@ export function walkers(scene,small,camera){
     if(g.g.instanceCount)g.feet.needsUpdate=g.wash.needsUpdate=g.tint.needsUpdate=g.trim.needsUpdate=g.pos.needsUpdate=g.act.needsUpdate=true;
     if(g.reflection)g.reflection.instanceCount=g.g.instanceCount;
     if(g.canopy)g.canopy.instanceCount=g.g.instanceCount;}
-  shadows.g.instanceCount=i;shadows.motion.needsUpdate=shadows.at.needsUpdate=true
+  shadows.g.instanceCount=i;shadows.motion.needsUpdate=shadows.at.needsUpdate=true;
+  for(const m of batches)m.visible=m.geometry.instanceCount>0
  }
  place.casters=actors;
  if(QA)place.roster=actors;

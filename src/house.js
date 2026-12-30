@@ -17,7 +17,10 @@ const shapes=[[216,1080],[496,1080],[810,1080],[1120,630]];
 const shape=k=>k<.31?0:k<.54?1:k<1.25?2:3;
 const serif='"Bodoni Bk BT",Georgia,"Times New Roman",serif';
 const mincho='"Yu Mincho","Songti SC",SimSun,serif';
-function plate(code,layout,small,artwork){
+// Keep the public opening untouched. Only the roof's fashion placement
+// may carry a personal masthead once the reveal is already underway.
+const keyFor=(id,code,layout,name)=>id===22&&code===1&&name?'masthead:'+name:code*4+layout;
+function plate(code,layout,small,artwork,name){
  const [w,h]=shapes[layout],c=backdrop(w,h,small,true),vertical=!layout;
  const [headline,slug,label]=lines[code],x=w/2;
  const type=(s,y,size,face='Arial',weight=500,m=.74)=>{
@@ -50,7 +53,8 @@ function plate(code,layout,small,artwork){
   const word=['音と光の都市','MODE','夜をあるく','旬の果実','CITY FM'][code].replace(' ','');
   [...word].forEach((l,i)=>type(l,.5+.123*(i-(word.length-1)/2),95,code===1?serif:font,500));
  }else if(code===1){
-  type(slug,.247,23,'Arial',500,.59);type(headline,.51,Math.min(w*.255,h*.264),serif,400,.702);
+  type(name?'S H I B U Y A    /    M O D E':slug,.247,23,'Arial',500,.61);
+  type(name||headline,.50,Math.min(w*.255,h*.264),serif,400,name?.798:.702);
   type(label,.782,19,'Arial',600,.57)
  }else if(code===2){
   type('渋　谷',.225,24,font,400);
@@ -75,21 +79,22 @@ export class HouseAds{
  constructor(posters,small,measure){
   this.posters=posters;this.small=small;this.measure=measure;this.cache=new Map()
  }
- frame(code,ratio){
-  return this.cache.get((code-HOUSE)*4+shape(ratio))
+ frame(code,ratio,id){
+  return this.cache.get(keyFor(id,code-HOUSE,shape(ratio),this.name))
  }
  // Prepare once per album edit. Only cache layouts that can actually be seen.
  // Reuse the street's native wide prints; do not release those on a new edit.
- prepare(sites,events,n,graphic){
+ prepare(sites,events,n,graphic,name){
+  this.name=name&&Array.from(name).length<=14?name:'';
   const buffers=[],next=new Map();
   const artwork=i=>buffers[i]??=print(art[i],false,true);
   const need=(id,frame)=>{
    if(frame<HOUSE)return;
-   const {w,h}=sites[id],layout=shape(w/h),code=frame-HOUSE,key=code*4+layout;
+   const {w,h}=sites[id],layout=shape(w/h),code=frame-HOUSE,key=keyFor(id,code,layout,this.name);
    if(next.has(key))return;
    if(this.cache.has(key)){next.set(key,this.cache.get(key));return}
    const shared=layout===3&&code!==4;
-   const texture=shared?this.posters[art[code]].map:plate(code,layout,this.small,artwork);
+   const texture=shared?this.posters[art[code]].map:plate(code,layout,this.small,artwork,typeof key==='string'?this.name:'');
    const img=texture.image;
    next.set(key,{campaign:lines[code][0],shared,texture,aspect:img.width/img.height,...this.measure(img)})
   };
@@ -102,7 +107,7 @@ export class HouseAds{
   if(!n){
    for(const [id,list]of events.entries())if(list.length)
     for(let i=0;i<channels;i++)need(id,HOUSE+i)
-  }else if(n<14){
+  }else{
    prepareScore(events);
    for(const side of [4,5,10,19])prepareScore(runningOrder(n,side).events)
   }
