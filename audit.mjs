@@ -14,7 +14,7 @@ assert.equal(slides.demo,true,'Build with --public');
 assert.equal(slides.portable,false);
 assert.deepEqual(slides.messages,sampleText);
 assert.deepEqual(slides.sample,sampleCards());
-assert.match(html,/<title>涩谷烟火 · Shibuya for You<\/title>/);
+assert.match(html,/<title>涩谷烟火 · 2027 跨年烟花与照片贺卡 · Shibuya for You<\/title>/);
 assert.equal((html.match(/data:image\/svg\+xml;base64,/g)||[]).length,8);
 assert.deepEqual(Object.keys(slides).sort(),['audio','cue','demo','items','messages','note','portable','sample']);
 assert.equal(slides.audio,'');assert.equal(slides.note,'');

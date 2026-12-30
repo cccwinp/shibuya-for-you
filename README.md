@@ -4,19 +4,23 @@
 
 **如果在涩谷等一次绿灯，抬头看见了自己的名字呢？**
 
+[吮指原味小p · @cccwinp](https://github.com/cccwinp)　 ·　 [作品许可 CC BY-NC-SA 4.0](./LICENSE)　 ·　 署名 · 非商业性使用 · 相同方式共享
+
 [**走进街头 · Live demo**](https://cccwinp.github.io/shibuya-for-you/)　 ·　 [**换照片，写名字 · Make yours**](https://cccwinp.github.io/shibuya-for-you/#make)　 ·　 [**离线下载 · Download**](https://github.com/cccwinp/shibuya-for-you/releases/latest)
 
 [![涩谷站前，五朵金色烟花下的巨幕写着 YOUR PHOTO，点击进入互动网页](./docs/cover.jpg)](https://cccwinp.github.io/shibuya-for-you/)
 
-[玩法图解](https://cccwinp.github.io/shibuya-for-you/#guide)　 ·　 [制作手记](./docs/making-of.md)　 ·　 [电影级体验](https://cccwinp.github.io/shibuya-for-you/#cinema)　 ·　 [CC BY-NC-SA 4.0](./LICENSE)
+[玩法图解](https://cccwinp.github.io/shibuya-for-you/#guide)　 ·　 [制作手记](./docs/making-of.md)　 ·　 [电影级体验](https://cccwinp.github.io/shibuya-for-you/#cinema)
 
 </div>
+
+给想一起跨年的人做一张会动的贺卡。**涩谷烟火** 是 [《2027 跨年烟火大会》](https://github.com/cccwinp/flight-to-2027) 作者吮指原味小p（@cccwinp）的新作品。选几张照片，写一句新年祝福，把 2027 跨年夜的涩谷街头和一场烟花送给 TA。
 
 戴上耳机，点 **走进街头**。你可以站在路沿等绿灯，跟着撑伞的人一起过街，也可以自己走。听到广告声变远时，抬头看看楼下那条灯带。手机请横握。
 
 **YOUR PHOTO 是留给你的位置。** 公开演示用八张有相片图标的字卡，分别标示不同朝向、尺寸和曲率的屏幕。你可以选自己的照片，写下名字和一句话，再把整段互动装进一个 HTML 文件，发给想送的人。
 
-*An interactive night walk through Shibuya, made with Three.js, WebGL 2 and Web Audio. Wear headphones and follow the crowd at the green light. [Personalize the screens](https://cccwinp.github.io/shibuya-for-you/#make) with 1–16 local photos, a name and a message. Export one self-contained HTML file to share.*
+*Shibuya for You · New Year 2027. A personal fireworks card and interactive night walk through Shibuya, made with Three.js, WebGL 2 and Web Audio. Wear headphones and follow the crowd at the green light. [Personalize the screens](https://cccwinp.github.io/shibuya-for-you/#make) with 1–16 local photos, a name and a message. Export one self-contained HTML file to share.*
 
 ## 九帧实机预览 · Storyboard
 
@@ -109,4 +113,4 @@ npm run check:public
 
 原创内容与烟花改编沿用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)。欢迎非商业学习、分享和改编。请保留原作者署名、作品链接与许可证，标明修改，公开分享改编成果时使用相同许可。发布视频或文案时请注明作者「吮指原味小p」。详见 [LICENSE](./LICENSE) 与 [原烟花许可](./src/fireworks/LICENSE)。
 
-Three.js 采用 [MIT](./THREE-LICENSE.txt)。地理数据来自日本国土交通省 Project PLATEAU 和 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，路面材质参考 Poly Haven。第三方资料、商标及个人选入的内容保留各自权利与许可，详见 [素材与改动](./SOURCES.md)。
+**第三方依赖**　[Three.js 的 MIT 许可](./third-party/three/LICENSE.txt)仅适用于该引擎。地理数据来自日本国土交通省 Project PLATEAU 和 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，路面材质参考 Poly Haven。第三方资料、商标及个人选入的内容保留各自权利与许可，详见 [素材与改动](./SOURCES.md)。

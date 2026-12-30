@@ -47,4 +47,4 @@ QFRONT 的上下灯带限定本作品的整块弧形屏幕范围。街头广告�
 
 ## 渲染依赖
 
-[Three.js](https://github.com/mrdoob/three.js/) 采用 MIT 许可。完整许可文字随 `THREE-LICENSE.txt` 和打包网页分发。构建工具 [esbuild](https://esbuild.github.io/) 只用于本地打包。
+[Three.js](https://github.com/mrdoob/three.js/) 采用 MIT 许可。完整许可文字随 `third-party/three/LICENSE.txt` 和打包网页分发。构建工具 [esbuild](https://esbuild.github.io/) 只用于本地打包。

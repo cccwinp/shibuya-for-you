@@ -42,6 +42,8 @@ const guide=demo?[1,2,3,4].map(i=>'data:image/webp;base64,'+fs.readFileSync('ass
 const tokens={GUIDE:JSON.stringify(guide),SOUND:JSON.stringify(sound),SLIDES:slides,STYLE:style,MEDIA:JSON.stringify(pack),APP:'/*! Three.js\n'+read(lib+'/LICENSE')+
  (show?'\n'+read('src/fireworks/LICENSE')+'\nFireworks adapted from the supplied flight-to-2027 by cccwinp.\n':'')+'\nSurvey geometry: 国土交通省 Project PLATEAU 渋谷区 2025年度, edited, CC BY 4.0. Street reference data © OpenStreetMap contributors, ODbL 1.0.\n*/\n'+bundle.replace(/<\/script/gi,'<\\/script')};
 let shell=read('template.html').replace('/*SHOW*/',show?'1':'0');
+if(demo)shell=shell.replace(' · Shibuya for You</title>',' · 2027 跨年烟花与照片贺卡 · Shibuya for You</title>')
+ .replace('在雨夜的涩谷过一次马路。','吮指原味小p（cccwinp）制作的 2027 跨年互动网页。在涩谷的雨夜，用照片、烟花和音乐送一句新年祝福。');
 if(stock)shell=shell.replace(/<p>街头旅行广告[^\n]+<\/p>/,'');
 if(!show)shell=shell.replace(/<!-- performance -->[\s\S]*?<!-- \/performance -->/g,'').replaceAll('　·　点电子屏细看','');
 const html=shell.replace(/\/\*(STYLE|MEDIA|APP|SLIDES|SOUND|GUIDE)\*\//g,(_,k)=>tokens[k]);

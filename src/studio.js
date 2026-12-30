@@ -12,7 +12,9 @@ if(SHOW&&!$('slides').textContent.includes('"portable":true')){
  const marker=$('slides').textContent;
  const start=src.indexOf(marker,src.indexOf('id="slides"'));
  if(start<0)throw Error('Album boundary unavailable');
- head='<!doctype html>\n'+src.slice(0,start);
+ head='<!doctype html>\n'+src.slice(0,start)
+  .replace(/<title>[^<]*<\/title>/,'<title>涩谷烟火 · Shibuya for You</title>')
+  .replace(/<meta name="description"[^>]*>/,'<meta name="description" content="雨夜的涩谷街头，有一场为你准备的烟花。">');
  tail=src.slice(start+marker.length).replace(/(<script[^>]+id="guideFrames"[^>]*>)[^<]*(<\/script>)/,'$1null$2')
 }
 export function packGift(draft){
