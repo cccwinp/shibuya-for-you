@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c131d"><meta name="referrer" content="no-referrer">
+<title>涩谷烟火 · Shibuya for You</title>
+<meta name="description" content="在雨夜的涩谷过一次马路。写下名字，选一组照片，让整条街为一个人亮起来。可在浏览器本地制作和保存。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23fa513a'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body class="loading" data-state="street" data-show="/*SHOW*/">
+<main>
+ <canvas id="city" aria-label="东京涩谷站前 3D 街景，可以按方向键漫步，拖动环顾。" tabindex="0"></canvas>
+ <div class="vignette"></div>
+ <div id="loading" role="status"><span lang="ja">渋谷</span><i aria-hidden="true"></i><small id="progress">正在载入街景…</small></div>
+ <header>
+  <div class="brand"><svg class="sun" viewBox="0 0 100 100" aria-hidden="true"><path fill="#172332" d="M14.58 51h15.3l-4.47 8.4h-15.3zm25.5 0h15.3l-4.47 8.4h-15.3zm25.5 0h15.3l-4.47 8.4h-15.3zm25.5 0h15.3l-4.47 8.4h-15.3zM6.54 66.12h15.3L17.12 75H1.82zm25.5 0h15.3l-4.72 8.88h-15.3zm25.5 0h15.3l-4.72 8.88h-15.3zm25.5 0h15.3l-4.72 8.88h-15.3z"/></svg><div><b>SHIBUYA</b><small>渋谷駅前　/　東京</small></div></div>
+  <nav>
+   <!-- performance -->
+   <button type="button" id="cruise" hidden class="pill" title="巡航看烟花（V）" aria-label="切换巡航和自由视角" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M16 8l-2.86 5.14L8 16l2.86-5.14Z"/></svg><span>巡航</span></button>
+   <!-- /performance -->
+   <div class="switcher">
+    <button id="place" class="pill" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span id="now">道玄坂方向</span><svg class="arr" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+    <div id="spots" hidden></div>
+   </div>
+   <button id="home" class="round" title="回到当前机位（R）" aria-label="回到当前机位"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="2.3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button>
+   <div id="mouseTools" hidden>
+    <button type="button" class="round" id="mouseButton" title="鼠标设置" aria-label="鼠标设置" aria-expanded="false" aria-controls="mousePrefs"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg></button>
+    <div id="mousePrefs" role="group" aria-label="鼠标设置" hidden>
+     <span>鼠标灵敏度</span>
+     <div><button data-speed=".55" aria-pressed="false">精细</button><button data-speed="1" aria-pressed="true">标准</button><button data-speed="1.65" aria-pressed="false">快速</button></div>
+     <span>向右拖动时</span>
+     <div><button data-reverse="0" aria-pressed="true">向右看</button><button data-reverse="1" aria-pressed="false">向左看</button></div>
+    </div>
+   </div>
+   <div id="optics">
+    <button type="button" class="pill" id="quality" title="画质" aria-label="画质" aria-expanded="false" aria-controls="qualities"><span>自动</span><svg viewBox="0 0 18 18"><path d="M4 7l5 5 5-5"/></svg></button>
+    <div id="qualities" role="group" aria-label="选择画质" hidden>
+     <div id="qualityModes">
+     <button type="button" data-mode="auto" aria-pressed="true">自动<span>跟随帧率</span></button>
+     <button type="button" data-mode="cinema" aria-pressed="false">电影级<span>精细光影 · 高负载</span></button>
+     <button type="button" data-mode="high" aria-pressed="false">高清<span>锁定画质</span></button>
+     <button type="button" data-mode="low" aria-pressed="false">流畅<span>减轻负载</span></button>
+     </div>
+     <div id="lighting" hidden>
+      <div id="lightSwitches" role="group" aria-label="电影级光照">
+       <button type="button" role="switch" data-light="gi" aria-checked="true" title="间接光，计算周围物体反弹的光">间接光 GI</button>
+       <button type="button" role="switch" data-light="ao" aria-checked="true" title="环境光遮蔽，加强物体接触处的阴影">环境遮蔽 AO</button>
+      </div>
+      <div id="lightStatus" aria-live="polite"></div>
+     </div>
+     <div id="qualityAdvice" hidden>帧率较低，建议切回「自动」</div>
+     <div id="stageSize"></div>
+     <div id="density" aria-label="当前渲染尺寸"></div>
+     <div id="opticalSize"></div>
+     <div id="adapter" hidden></div>
+     <div id="frameRate" hidden></div>
+    </div>
+   </div>
+   <button id="expand" hidden class="round" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5"/></svg></button>
+  </nav>
+ </header>
+ <div id="stick" hidden><span></span></div>
+ <div id="guide"><span class="kb"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 漫步</span><span class="mouse">拖动环顾　·　点电子屏细看</span><span class="hand">摇杆移动　·　拖动环顾　·　点电子屏细看</span></div>
+ <button id="clean" class="round" title="隐藏界面（H），轻点街道恢复" aria-label="切换纯净画面"><svg viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3.05"/></svg></button>
+  <!-- performance -->
+ <button type="button" class="pill" id="cross" data-phase="back" hidden>
+  <span>返回街头</span><svg class="turn" viewBox="0 0 14 14" aria-hidden="true"><path d="m5 3 4 4-4 4"/></svg>
+ </button>
+ <div id="gate" hidden>
+  <button id="enterStreet" type="button" aria-label="走进涩谷街头，开启声音">
+   <span class="gateType">
+    <span class="district" lang="ja">渋谷</span>
+    <span class="en">SHIBUYA<span></span>TOKYO</span>
+    <span class="start"><i><b></b><b></b><b></b><b></b><b></b></i>走进街头<svg viewBox="0 0 28 16"><path d="M1 8h25M19 1l7 7-7 7"/></svg></span>
+    <span id="phones">建议佩戴耳机</span>
+   </span>
+  </button>
+ </div>
+ <div id="inspect" hidden>
+  <button id="back" class="action secondary">返回街头</button>
+  <button class="round" id="prev" aria-label="上一张"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <span id="position"></span>
+  <button class="round" id="next" aria-label="下一张"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+ </div>
+ <button class="round" id="tilt" title="随手机转动视角" aria-label="随手机转动视角" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="6" y="8" rx="1.4" width="12" height="8"/><path d="M2 11a10 10 0 0 1 17-6m0-4v4h-4M22 13A10 10 0 0 1 5 19m0 4v-4h4"/></svg></button>
+ <span id="hintAfter">点夜空放烟花　·　点照片回看　·　双击回正</span>
+ <div class="actions">
+  <button type="button" id="how" class="action secondary" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14"/></svg>玩法图解</button>
+  <button id="walk" class="action secondary" hidden aria-label="回到街口"><svg viewBox="0 0 24 24"><path d="M19 19v-7a4 4 0 0 0-4-4H5m5-5L5 8l5 5"/></svg><span>回到街口</span></button>
+  <button id="salute" class="action primary" title="扇形齐射（F）" aria-label="放烟花，扇形齐射" hidden><svg viewBox="0 0 24 24"><path d="M12 20V10m4 10q0-6 5-9M8 20q0-6-5-9M12 2v3M7.5 4.2l1 1.6M16.5 4.2l-1 1.6M5 8h2M17 8h2M10 22h4"/></svg>放烟花</button>
+  <button id="lights" class="action secondary" title="重看这段夜景（空格）" disabled><svg viewBox="0 0 24 24"><path class="play" d="M6 4.5Q6 3 7.5 4L20 11.2Q21.4 12 20 12.8L7.5 20Q6 21 6 19.5Z"/></svg><span id="lightsLabel">重播</span></button>
+  <button id="savePrint" class="action secondary" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>保存明信片</button>
+  <button id="edit" hidden class="action secondary" title="换照片、写名字和选择音乐"><svg viewBox="0 0 24 24"><rect x="3" y="4" rx="2.8" width="18" height="16"/><circle cx="8" cy="9" r="1.45"/><path d="M3.5 17 8 13l3.5 2.7L16 11l5 5"/></svg><span>换照片</span></button>
+ </div>
+ <button class="round" id="listen" aria-label="静音" title="静音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="sound" d="M16.5 8q3.35 4 0 8M19 5q6 7 0 14"/><path class="nosound" d="m16 9 5 6m0-6-5 6"/></svg></button>
+ <button id="cancelShow" class="round" hidden title="结束播放" aria-label="结束播放"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+ <section id="manual" role="dialog" aria-modal="true" aria-labelledby="manualTitle" hidden>
+  <div class="pages">
+   <figure id="figure"><img id="guidePhoto" alt=""><div id="marks" aria-hidden="true"></div></figure>
+   <div class="instructions">
+    <div class="stepLine"><span>SHIBUYA</span><em id="stepCount"></em></div>
+    <div class="guideCopy" aria-live="polite">
+     <h2 id="manualTitle"></h2><p id="instruction"></p>
+    </div>
+    <div id="stepTabs" role="group" aria-label="切换示意图"></div>
+    <div class="choices"><button id="howEdit" class="action secondary">换照片</button><button id="howNext" class="action primary">下一张</button></div>
+   </div>
+   <button id="hideManual" class="round" title="关闭图解（Esc）" aria-label="关闭图解"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </div>
+ </section>
+ <section id="editor" role="dialog" aria-modal="true" hidden aria-labelledby="albumTitle">
+  <section id="pane">
+   <div class="editHead">
+    <div><span>SHIBUYA　/　ALBUM</span><h2 id="albumTitle">制作夜景</h2></div>
+    <button id="cancelEdit" aria-label="收起编辑面板"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+   </div>
+   <div id="roll">
+    <details id="signEdit"><summary>街头电子屏<span>名字、祝福和落款</span></summary>
+     <p>过街时先滚出名字，再亮起整句祝福。也可以只填一句。</p>
+     <section id="signFields">
+     <label for="sign0">名字<span>中央和右侧灯带 · 12 字</span></label>
+     <div><input id="sign0" maxlength="12" placeholder="想让谁看见" autocomplete="off"><button type="button" data-visit="0">看位置</button></div>
+     <label for="sign1">亮屏祝福<span>中央大屏和右侧弧幕下方 · 36 字</span></label>
+     <div><input id="sign1" maxlength="36" placeholder="写给对方的一句话" autocomplete="off"><button type="button" data-visit="1">看位置</button></div>
+     <label for="sign2">落款<span>左侧圆角楼 · 24 字</span></label>
+     <div><input id="sign2" maxlength="24" placeholder="日期、署名，或一个地点" autocomplete="off"><button type="button" data-visit="2">看位置</button></div>
+     </section>
+     <button id="quickSign" type="button">预览换屏瞬间</button>
+    </details>
+    <div class="albumActions">
+     <button type="button" id="choose">选择整组照片</button><button id="more">添加</button><button id="resetAlbum">恢复初始</button>
+    </div>
+    <p id="albumTip">最多 16 张，按顺序登上街头。点选一张作为压轴。</p>
+    <div id="frames"></div>
+    <input type="file" id="pictures" multiple accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif" hidden>
+    <label for="note" class="edtitle">明信片题字<span>未填亮屏祝福时，这句也会上屏</span></label>
+    <input id="note" type="text" maxlength="38" autocomplete="off" placeholder="留空时沿用祝福或名字">
+    <label class="postOnly"><input type="checkbox" id="noteOnly">这句只印在明信片上</label>
+    <details id="track"><summary>配乐<span>已配乐，可用本地音频替换</span></summary>
+     <input type="file" id="audioFile" hidden accept="audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac,audio/x-m4a,.m4a">
+     <div class="albumActions"><button id="pickAudio">选择音频</button><button id="noAudio" hidden>恢复原曲</button><span id="audioInfo"></span></div>
+     <label for="cue" class="edtitle">播放起点<span>秒，第 30 秒是烟花重拍</span></label><input id="cue" type="number" step="0.1" value="0" min="0" inputmode="decimal">
+    </details>
+    <label class="postOnly shareOption"><input type="checkbox" id="compactExport">导出时精简照片，减小分享文件</label>
+    <p class="saveHelp">导出的网页包含选中的照片、文字和配乐，收到文件的人可以查看。请只分享有权使用的内容。</p>
+   </div>
+   <footer id="edfoot"><span role="status" id="feedback" aria-live="polite"></span>
+    <div><button id="export" class="action secondary">导出网页</button><button id="try" class="action primary">应用并预览</button></div>
+   </footer>
+  </section>
+ </section>
+ <!-- /performance -->
+ <div class="credit"><button id="source" title="场景数据说明">PLATEAU</button><span>·</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><!-- performance --><span>·</span><a href="https://v.douyin.com/0xs1NcfouF0/" target="_blank" rel="noopener"><span class="fireTag">花火　</span>吮指原味小p</a><!-- /performance --></div>
+</main>
+<dialog id="about"><button id="close" aria-label="关闭">×</button><small>SHIBUYA　/　TOKYO</small><h2>涩谷站前</h2>
+ <p>从八公口出发。用 WASD、方向键或摇杆走动，拖动环顾。手机竖握时整个场景横向显示。按 H 隐藏界面，轻点街道恢复。</p>
+ <p>建筑轮廓和路面取自日本国土交通省 <a href="https://www.geospatial.jp/ckan/dataset/plateau-13113-shibuya-ku-2025" target="_blank" rel="noopener">Project PLATEAU 涩谷区 2025 年度</a>，经过裁切、简化和局部重建。采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。</p>
+ <p>过街路线、地铁口、部分树木及铁路和广场地标位置来自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>，改编数据按 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> 共享。<button id="data">下载位置数据</button></p>
+ <p>路面简化为平地，楼面、店招、站房、灯光和行人是根据街景资料所做的美术重建。实际店铺和施工情况会变化。</p>
+ <p>路面颗粒采用 <a href="https://polyhaven.com/a/asphalt_02" rel="noopener" target="_blank">Poly Haven · Asphalt 02</a>，依据 <a href="https://polyhaven.com/license" rel="noopener" target="_blank">CC0</a> 进行通道合并。</p>
+ <!-- performance -->
+ <p>绿灯亮起后，留在路边会随前排的人一起过街。可以自己走到路中央，也可以按空格。途中轻点街景可静音或退出。结束后，点楼上的照片回看，点夜空放烟花。双击空处回正，按 F 齐射、V 切换巡航、M 切换声音。还能保存明信片。</p>
+ <p>烟花粒子与音效改编自 <a href="https://v.douyin.com/0xs1NcfouF0/" target="_blank" rel="noopener">吮指原味小p</a> 的<a href="https://github.com/cccwinp/flight-to-2027" rel="noopener" target="_blank">跨年烟火大会</a>，沿用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener" target="_blank">CC BY-NC-SA 4.0</a>。保留升空、菊花和垂柳，调整规模、配色和场地，加入街头巡航与片尾互动。</p>
+ <p>街头旅行广告的风景摄影来自 Wikimedia Commons，按 CC0 使用。<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Chichibugahama_sunset_9.jpg">海边 · Photos of Japan</a>，<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Meguro_cherry_blossoms_2023-03-22_19_35.jpg">夜樱 · Photos of Japan</a>，<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Shiba-koen,_aerial_view_on_Tokyo_Tower_at_dusk_(Unsplash).jpg">东京塔 · Kazuend</a>，<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Enoden_Type_300_001.jpg">江之电 · Ocdp</a>，<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Sunset_over_Tokyo_(Unsplash).jpg">夕照 · Arto Marttinen</a>，<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Chichibugahama_sunset_30.jpg">潮汐 · Photos of Japan</a>，<a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:Japanese_street_Kyoto.jpg">京都 · Floodmfx</a>。</p>
+ <!-- /performance -->
+</dialog>
+<script type="application/json" id="slides">/*SLIDES*/</script>
+<script type="application/json" id="guideFrames">/*GUIDE*/</script>
+<script type="application/json" id="soundbank">/*SOUND*/</script>
+<script type="application/json" id="media">/*MEDIA*/</script>
+<script id="app">/*APP*/</script>
+</body>
+</html>
