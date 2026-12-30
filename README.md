@@ -4,7 +4,7 @@
 
 **如果在涩谷等一次绿灯，抬头看见了自己的名字呢？**
 
-[吮指原味小p · @cccwinp](https://github.com/cccwinp)　 ·　 [作品许可 CC BY-NC-SA 4.0](./LICENSE)　 ·　 署名 · 非商业性使用 · 相同方式共享
+[吮指原味小p · @cccwinp](https://github.com/cccwinp)　 ·　 [作品许可 CC BY-NC-SA 4.0](./LICENSE)　 ·　 署名 · 非商业性使用 · 相同方式共享　 [![Views · 仓库访问次数](https://hits.sh/github.com/cccwinp/shibuya-for-you.svg?style=flat-square&label=views&color=d9b36c&labelColor=11131a)](https://github.com/cccwinp/shibuya-for-you "README 徽章加载次数，含重复访问")
 
 [**走进街头 · Live demo**](https://cccwinp.github.io/shibuya-for-you/)　 ·　 [**换照片，写名字 · Make yours**](https://cccwinp.github.io/shibuya-for-you/#make)　 ·　 [**离线下载 · Download**](https://github.com/cccwinp/shibuya-for-you/releases/latest)
 
@@ -14,7 +14,7 @@
 
 </div>
 
-给想一起跨年的人做一张会动的贺卡。**涩谷烟火** 是 [《2027 跨年烟火大会》](https://github.com/cccwinp/flight-to-2027) 作者吮指原味小p（@cccwinp）的新作品。选几张照片，写一句新年祝福，把 2027 跨年夜的涩谷街头和一场烟花送给 TA。
+给想一起跨年的人做一张会动的贺卡。**涩谷烟火** 是 [《2027跨年烟火大会》](https://github.com/cccwinp/flight-to-2027) 作者吮指原味小p（@cccwinp）的新作品。选几张照片，写一句新年祝福，把 2027 跨年夜的涩谷街头和一场烟花送给 TA。
 
 戴上耳机，点 **走进街头**。你可以站在路沿等绿灯，跟着撑伞的人一起过街，也可以自己走。听到广告声变远时，抬头看看楼下那条灯带。手机请横握。
 
