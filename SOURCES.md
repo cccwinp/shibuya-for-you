@@ -27,7 +27,14 @@ QFRONT 的上下灯带限定本作品的整块弧形屏幕范围。街头广告�
 
 路面近景用了 [Poly Haven 的 Asphalt 02](https://polyhaven.com/a/asphalt_02)，按 [CC0](https://polyhaven.com/license) 使用。将表面法线方向和颗粒信息合并在 `assets/aggregate.jpg`。路口标线形状、磨损、积水、检修井和实时倒影由网页单独绘制。
 
-公开演示中的照片位置用项目自绘的英文字卡表示。卡片、店铺广告和霓虹灯带分别由 `sample.mjs`、`src/house.js`、`src/print.js` 与 `src/ticker.js` 生成。用户选择自己的照片后，余下的时段由街头广告接续。公开仓库不含私人相册。
+开场的街头旅行广告使用四张 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 摄影作品。广告画面和字幕分别取样，导出个人网页后仍保留这组街景。照片来源和作者如下。
+
+- [目黑川夜樱](https://commons.wikimedia.org/wiki/File:Meguro_cherry_blossoms_2023-03-22_19_35.jpg)，Photos of Japan
+- [东京塔](https://commons.wikimedia.org/wiki/File:Shiba-koen,_aerial_view_on_Tokyo_Tower_at_dusk_%28Unsplash%29.jpg)，Kazuend
+- [父母滨夕潮](https://commons.wikimedia.org/wiki/File:Chichibugahama_sunset_30.jpg)，Photos of Japan
+- [江之电 300 型](https://commons.wikimedia.org/wiki/File:Enoden_Type_300_001.jpg)，Ocdp
+
+公开演示中的照片位置用项目自绘的英文字卡表示。卡片、店铺广告和霓虹灯带分别由 `sample.mjs`、`src/house.js`、`src/print.js` 与 `src/ticker.js` 生成。用户选入照片后，示意卡全部退出。相册不足 14 张时，演出空位由街头广告接续。公开仓库不含私人相册。
 
 烟花和烟效来自同一作者的 [《2027 跨年烟火大会》](https://github.com/cccwinp/flight-to-2027)。源作者为 [吮指原味小p（cccwinp）](https://v.douyin.com/0xs1NcfouF0/)。在 `src/fireworks/` 中保留并改编粒子轨迹、烟雾、爆闪、升空声音及爆破声音，调整发射位置、数量、暖色配色、移动端粒子预算和声音混合。原工程中的跨年场景、数字和音乐没有带入网页。含烟花的改编依照 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 分享，保留了[原许可说明](src/fireworks/LICENSE)。演出结束后增加了沿屋顶展开的独立 3D 烟花、点击发射、视线巡航和扇形齐射。第三方数据、材质及依赖仍保留各自的许可。
 

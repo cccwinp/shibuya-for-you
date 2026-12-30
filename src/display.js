@@ -159,7 +159,11 @@ export function prepareAlbum(items,handheld=false,cache=new Map()){
  }
  return Promise.all(Array.from({length:handheld?2:3},queue)).then(()=>result)
 }
+const replacements={0:19,7:10,3:11,1:9,2:9};
+const pulse=age=>1.-ease((age-.061)/.249);
+const travel=(age,id)=>ease((age+.238)/3.025)*(id===19?1.766:.943);
 export class Screens{
+ frame={};
  constructor(data){this.gift=new Dedication(data);this.letters=new Tickers(this.gift.copy.lines);this.panels=[];this.screen=[];this.frames=[];this.sites=[];this.dirty=false;this.master=0;this.titles=lettering()}
  installPrints(posters,small){
   this.printedAd=posters[3];
@@ -167,15 +171,15 @@ export class Screens{
  }
  get gallerySize(){return this.frames.length||channels}
  galleryFrame(k){return this.frames.length?k:HOUSE+k}
- image(code,m){return code<HOUSE?this.frames[code]:this.house.frame(code,m.uniforms.ratio.value,m.userData.channel)}
+ image(code,m){return code<HOUSE?this.frames[code]:this.house.frame(code,m.uniforms.ratio.value)}
  // Each cabinet shape already has a house print in the street set.
  standby(m){
   for(let code of [2,4,0,3,1])if(this.image(HOUSE+code,m))return HOUSE+code
  }
  prepareAds(){
   const n=this.frames.length;
-  this.graphic=n<14||!this.commercials.length;
-  this.house.prepare(this.sites,this.score.events,n,this.graphic,this.gift.copy.name);
+  this.graphic=!this.commercials.length;
+  this.house.prepare(this.sites,this.score.events,n,this.graphic);
   for(const m of this.panels){m.userData.index=0;m.userData.signal=null;m.userData.left=m.userData.right=null}
  }
  // Include the off-screen album and captions, even during a context reset.
@@ -266,18 +270,16 @@ export class Screens{
   const u=m.uniforms,prev=this.image(f.prior,m),to=this.image(f.num,m);
   const id=m.userData.channel;
   m.visible=true;u.ad.value=0;
-  const fit=this.keepFull||id===13||id===12?1:(f.fit??0);
+  const fit=this.keepFull||id===12?1:(f.fit??0);
   u.keepFull.value=to.campaign?-1:fit;u.priorFit.value=prev.campaign?-1:fit;
   u.fromPhoto.value=prev.texture;u.toPhoto.value=to.texture;
   u.fromAspect.value=prev.aspect;u.toAspect.value=to.aspect;u.fromEye.value.copy(prev.eye);u.toEye.value.copy(to.eye);
-  const travel=age=>ease((age+.238)/3.025)*(id===19?1.766:.943);
-  u.blend.value=f.x;u.age.value=f.age;u.progress.value=travel(f.age);
-  u.priorProgress.value=travel(f.priorAge??f.age);
+  u.blend.value=f.x;u.age.value=f.age;u.progress.value=travel(f.age,id);
+  u.priorProgress.value=travel(f.priorAge??f.age,id);
   const color=u.fadeTone.value.copy(prev.cast).lerp(to.cast,f.x);
   const turnOn=f.first&&!f.cut?ease(f.age/(id===9?.047:.058)):1;
   const y=.213*color.x+.71*color.y+.077*color.z;
   const light=(id===19?.742:id===12||id===13?.48:id>=16&&id<=18?.571:.711)*clamp(1.164-.966*y,.736,1.041);
-  const pulse=age=>1.-ease((age-.061)/.249);
   u.drive.value=turnOn*light*(1.-.18*cues.afterlight.value)*(1.+.054*mix(pulse(f.priorAge??f.age),pulse(f.age),f.x));
   // The QFRONT bank is already powered. Fade its signal, never cut a
   // hole in the glass while handing the cabinet from an ad to a portrait.
@@ -301,13 +303,12 @@ export class Screens{
   const stage=breath*(.981-.38*ease((t-.534)/1.462)-.153*ease((t-4.86)/2.81)+.249*ease((t-24.82)/2.914)-.392*ease((t-38.71)/6.12));
   cues.quiet.value=stage;cues.festival.value=ease((t+1.187)/9.8)*(1.-.63*ease((t-37.219)/8.8));
   this.letters.update((this.street||0)+1.285+t,-1,0,t);
-  // The other signals hesitate, then recover one at a time. No global black frame.
   for(let m of this.panels){
    const id=m.userData.channel;
    m.uniforms.boardClock.value=t+1.287+(this.street||0);
-   const substitute=({0:19,7:10,3:11,1:9,2:9})[id];
+   const substitute=replacements[id];
    if(substitute!==undefined&&t>=this.score.events[substitute][0].start){m.visible=false;continue}
-   const f=galleryProgram(this.score.events[id],t,n);
+   const f=galleryProgram(this.score.events[id],t,n,this.frame);
    if(f)this.expose(m,f);
    else {
     this.commercialsAt(m,(this.street||0)+1.287+Math.min(t,-.277),breath);

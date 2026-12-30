@@ -62,7 +62,7 @@ async function start(){
  const bank=SHOW?(await import('./score.js')).soundtrack(data):null;
  if(SHOW){
   const cache=new Map();
-  const [frames,ads]=await Promise.all([prepareAlbum(slates??data.items,small,cache),prepareAlbum(data.items.length>=14?pack.commercials:[],small,cache)]);
+  const [frames,ads]=await Promise.all([prepareAlbum(slates??data.items,small,cache),prepareAlbum(pack.commercials,small,cache)]);
   panels.commercials=ads;
   panels.replace(frames,data.keepFull,data.focus);
  }

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {ease,clamp,$} from './util.js';
 import {screenPoint} from './afterglow.js';
 import {sight,between} from './director.js';
-import {HOUSE} from './sequence.js';
+import {HOUSE,FULL_ALBUM} from './sequence.js';
 
 // A phone can be used lying sideways while the browser remains in portrait.
 // Only deltas from the last sample are added to the view. Never open a camera.
@@ -92,6 +92,19 @@ export class Reprise{
   const {panels,t}=this.show;
   panels.cue(t);
   if(!panels.frames.length)return;
+  // In a full album, exchange the two photographs across their whole
+  // street placement. A tap or rapid page turn must not reintroduce an ad.
+  if(panels.frames.length>=FULL_ALBUM){
+   if(this.to===this.home)return;
+   for(const m of panels.panels){
+    if(!m.visible||m===this.m)continue;
+    const pic=m.userData.signal;
+    if(pic!==this.home&&pic!==this.to)continue;
+    const num=pic===this.home?this.to:this.home;
+    panels.expose(m,{num,prior:num,age:3,x:1})
+   }
+   return
+  }
   for(const m of panels.panels){
    const pic=m.userData.signal;
    if(!m.visible||m===this.m||pic>=HOUSE)continue;

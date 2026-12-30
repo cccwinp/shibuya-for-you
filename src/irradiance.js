@@ -56,7 +56,9 @@ function visible(frame,ratio,progress,fit,ad,opening,out){
 const integrals=new WeakMap();
 function readWall(m,frame,out,ad){
  const u=m.uniforms,opening=u.opening.value,ratio=u.ratio.value,fit=u.keepFull.value;
- const age=u.progress.value;
+ // An uncropped image has constant UV coverage even while its neighbours
+ // are pushing in. Cache that exact integral from the first fully lit frame.
+ const age=fit===1&&!ad?1:u.progress.value;
  if(ad||opening<1||age<.94)return visible(frame,ratio,age,fit,ad,opening,out);
  let last=integrals.get(m);
  if(!last){last={light:new T.Vector3()};integrals.set(m,last)}

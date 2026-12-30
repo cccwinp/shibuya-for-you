@@ -1,6 +1,7 @@
 import {$,download,canvas} from './util.js';
 import {copyFor} from './dedication.js';
 import {prepareAlbum} from './display.js';
+import {FULL_ALBUM} from './sequence.js';
 
 // Take the two static segments before startup mutates the DOM. Replacing the
 // sole JSON payload on export never carries an old image, name or track.
@@ -20,10 +21,8 @@ if(SHOW&&!$('slides').textContent.includes('"portable":true')){
 export function packGift(draft){
  const {demo,sample,...personal}=draft;
  const json=JSON.stringify({...personal,portable:true}).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
- // A short album uses only the house prints. The travel photographs are
- // not part of the recipient's file, including the compact export.
- const end=personal.items.length<14?tail.replace(/"commercials":\[[^\]]*\]/,'"commercials":[]'):tail;
- return new Blob([personal.items.length<14?head.replace(/<p>街头旅行广告[^\n]+<\/p>/,''):head,json,end],{type:'text/html;charset=utf-8'})
+ // Keep the same opening campaigns in the preview and both export sizes.
+ return new Blob([head,json,tail],{type:'text/html;charset=utf-8'})
 }
 function localAudio(file){
  return new Promise((ok,fail)=>{
@@ -96,7 +95,9 @@ export function studio(show){
  function render(){
   frames.replaceChildren();
   const n=data.items.length;
-  $('albumTip').textContent=n?(n+' / 16 张　'+(n<14?'其余镜头沿用街头广告。':'')+'点选一张作为压轴。'):'选择 1–16 张照片。留空或不足 14 张时，其余镜头播放街头广告。';
+  const placement=n>=FULL_ALBUM?'楼顶亮起后，19 块屏都放照片。':'空位保留街头广告。';
+  $('albumTip').textContent=n?n+' / 16 张　'+placement+'点选一张作压轴。':
+   '选择 1–16 张。选满 '+FULL_ALBUM+' 张，19 块屏都放照片。少于 '+FULL_ALBUM+' 张，空位保留街头广告。';
   data.items.forEach((src,i)=>{
    const slot=document.createElement('div'),pick=document.createElement('button'),drop=document.createElement('button');
    const photo=new Image();photo.src=src;photo.alt='照片 '+(i+1);

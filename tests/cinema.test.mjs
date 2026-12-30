@@ -149,7 +149,7 @@ test('Air receives the street lights in world space without retaining obsolete l
   assert.equal(u.lamps.value[0],30);
   camera.position.x=88;drop.render(renderer,camera);
   assert.equal(u.lampCount.value,0);
-  assert.equal(mesh.geometry.instanceCount,14964+2184+77);
+  assert.equal(mesh.geometry.instanceCount,14964+2184+94);
   assert.equal(mesh.material.uniforms.headlampGain,cues.headlampGain);
   assert.equal(mesh.material.uniforms.keyEnergy,cues.keyEnergy)
  }finally{
@@ -158,7 +158,7 @@ test('Air receives the street lights in world space without retaining obsolete l
  }
 });
 
-test('Additional rain is lazy, reversible and never reshuffles the 77 foreground drops',()=>{
+test('Additional rain is lazy, reversible and never reshuffles the 94 foreground drops',()=>{
  for(const small of [false,true]){
   const drop=new RainPlate(small,{target:{},film:{uniforms:{}}});
   const base=drop.scene.children[0],seeds=base.geometry.attributes.seed;
@@ -172,7 +172,7 @@ test('Additional rain is lazy, reversible and never reshuffles the 77 foreground
    assert.deepEqual(drop.scene.children,[base])
   }
   assert.equal(base.geometry.attributes.seed,seeds);
-  assert.equal(Array.from({length:seeds.count},(_,i)=>seeds.getZ(i)).filter(x=>x===2).length,77);
+  assert.equal(Array.from({length:seeds.count},(_,i)=>seeds.getZ(i)).filter(x=>x===2).length,94);
   base.material.dispose();base.geometry.dispose();drop.buffer.dispose()
  }
 });

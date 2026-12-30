@@ -21,8 +21,9 @@ export function regionAverage(ctx){
  }
  return side.map(q=>q.multiplyScalar(1/q.w))
 }
+const lampsById={0:0,19:0,9:1,11:2,10:3};
 export function borrowLight(site,id,uniforms,previous,next=previous,t=1){
- const i=({0:0,19:0,9:1,11:2,10:3})[id];
+ const i=lampsById[id];
  if(i===undefined)return;
  const {w,h,pos,yaw}=site;
  const arc=uniforms.azimuth.value.z;

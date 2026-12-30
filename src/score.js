@@ -1,6 +1,6 @@
 import {copyFor,linesFor} from './dedication.js';
 import {Ambience} from './fireworks/sound.js';
-import {STILL} from './sequence.js';
+import {SILENCE} from './sequence.js';
 import {$,clamp} from './util.js';
 
 // The sound cut is made on the Web Audio clock. No HTML timers are involved.
@@ -155,7 +155,7 @@ export class Score extends Ambience{
   if(this.town){
    // Occlude the busy high end first. The city stops at the same time
    // as the canopy crosses the lens. Leave clear air before the piano.
-   const cut=this.downbeat+STILL,begin=cut-.106;
+   const cut=this.downbeat+SILENCE,begin=cut-.106;
    const g=this.town.gain;
    g.cancelScheduledValues(begin);g.setValueAtTime(this.recognised?.811:1,begin);
    g.linearRampToValueAtTime(.65,cut-.052);g.linearRampToValueAtTime(0,cut);

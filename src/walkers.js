@@ -948,14 +948,10 @@ export function walkers(scene,small,camera){
   const {g,canopy,pos,act,tint,trim}=lead;
   g.instanceCount=canopy.instanceCount=cues.transition.value>0?1:0;
   if(!g.instanceCount)return;
-  // The binding passes to the edge of frame before the first note.
-  // Use the same integrated time as the street: neither the umbrella nor
-  // its owner drifts through the stopped rain. The camera passes them.
-  const e=cues.eyeLine.value,t=.009+1.203*Math.min(0,cues.flight.value),c=Math.cos(e.w),s=Math.sin(e.w);
-  // Looking up at a roof puts the passing umbrella closer overhead.
-  // Choose one lane from the last free look, then stay on that lane
-  // through the hold and push. Keep the hand and handle on the same kerb.
-  const x=.18-(t+.423)*2.57,z=1.063-.416*ease((cues.cant.value-.21)/.667);
+  // The passer-by and their canopy share a stride on the music clock.
+  // The rain stops behind them while the last rib still moves to the left.
+  const e=cues.eyeLine.value,t=cues.scoreTime.value,c=Math.cos(e.w),s=Math.sin(e.w);
+  const x=.18-(t+.423)*2.57,z=1.063;
   lead.pavement.value=ground(e.x,e.z);
   pos.setXYZW(0,e.x+c*x-s*z,e.z-s*x-c*z,e.w-Math.PI/2,1.009);
   act.setXYZW(0,2.71+t*7.381,1.,1.072,.71);

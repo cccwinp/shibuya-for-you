@@ -54,6 +54,9 @@ float contactAt(float z){
 vec3 groundGlass(vec3 c,vec2 uv,float z,out float softness){
  float defocus=abs(1./max(z,.57)-1./focusM);
  float aperture=.037*min(22.,focal*focal);
+ // The enlarged circle of confusion and extra taps only apply to
+ // the near-water rack. The street and distant photos retain their lens.
+ float closeRain=1.-smoothstep(.74,1.15,focusM);
  float radius=min(.016,max(0.,aperture*defocus-.0016));
  // Keep near surface detail when the eye follows the crosswalk.
  float street=mix(.331,.84,smoothstep(-.39,.062,tilt));
@@ -69,7 +72,7 @@ vec3 groundGlass(vec3 c,vec2 uv,float z,out float softness){
  // With a one-texel blur, even a 21-tap spiral revisits the same samples.
  // Reserve the full disk for the freeze and the foreground canopy.
  int rings=radius<1.95*aspect.y?6:SAMPLES;
- if(fullGate>.5)rings=radius<1.95*aspect.y?8:34;
+ if(fullGate>.5)rings=radius<1.95*aspect.y?8:(closeRain>.03?58:34);
  vec2 shift=radius*vec2(aspect.x/aspect.y,1.);
  // Close focus leaves the whole city behind the drop. Pool tiny
  // background lights before gathering the disk so bright type doesn't

@@ -1,5 +1,5 @@
 import {Explore} from './explore.js';
-import {freeTime,stopTime,rainTravel,streetTravel,visualTime} from './suspended.js';
+import {freeTime,stopTime,rainTravel,streetTravel} from './suspended.js';
 import {$,ease,clamp,download,canvas,fitText} from './util.js';
 import {Afterglow} from './afterglow.js';
 import {Hanabi} from './hanabi.js';
@@ -195,6 +195,7 @@ export class Concert{
   const p=this.player;
   this.tilt?.off();this.auto=false;this.explore.release(true);
   this.origin=p.framing;this.baseRain=this.world;
+  this.stepLift=this.state==='overture'?(this.stepLift||0):0;
   this.side=opening(this.panels.sites,this.origin);
   this.panels.route(this.side);
   $('qualities').hidden=true;$('quality').setAttribute('aria-expanded','false');
@@ -261,7 +262,14 @@ export class Concert{
   // the assisted footsteps, without clearing the key or pointer itself.
   if(p.engaged||moving)this.auto=false;
   if(p.walking||moving)read.release(true);
-  if(this.auto)p.glide(dt,this.elapsed,left);
+  // Rise slightly on the last assisted step, in time with the approaching
+  // rim. A visitor steering by hand keeps their own height and heading.
+  this.stepLift=0;
+  if(this.auto){
+   p.glide(dt,this.elapsed,left);
+   this.stepLift=.025*ease((1.52-left)/1.32);
+   p.camera.position.y+=this.stepLift
+  }
   const u=this.lens.film.uniforms;
   u.clock.value=this.elapsed;u.focusM.value=30;
   if(read.active)read.inspect(dt);
@@ -281,13 +289,13 @@ export class Concert{
   if(s==='inspect'){this.sky.tick(dt,true);this.roll.update(dt);return true}
   if(s==='run'){
    this.t=Math.max(this.t,this.sound.time(this.t+dt));
-   const t=visualTime(this.t,this.reduced);
+   const t=this.t;
    // Integrate the braking motion analytically so the rain, signals and
    // walk cycles reach the same hold on a low frame rate phone.
    stopTime(t,this.origin,this.baseRain,this.reduced);
    this.world=this.baseRain+streetTravel(t)-rainTravel(-BREATH);
    u.clock.value=t+14;
-   let pose=direct(t,this.origin,this.panels.sites,u,this.reduced,this.side);
+   let pose=direct(t,this.origin,this.panels.sites,u,this.reduced,this.side,this.stepLift);
    if(!p.looking){this.peekYaw*=Math.exp(-3.316*dt);this.peekPitch*=Math.exp(-3.316*dt)}
    const drift=pose[4]*Math.PI/180*(1.-ease((t-43.933)/1.044));
    pose[2]+=this.peekYaw*drift;pose[3]+=this.peekPitch*drift;

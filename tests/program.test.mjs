@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HOUSE,galleryProgram,runningOrder,boxProgram,nowPlaying,cuts} from '../src/sequence.js';
+import {HOUSE,companions,FULL_ALBUM,galleryProgram,runningOrder,boxProgram,nowPlaying,cuts} from '../src/sequence.js';
 import {channels} from '../src/house.js';
 import {opening,direct} from '../src/director.js';
 import {program} from '../src/hanabi.js';
@@ -252,8 +252,8 @@ test('The camera rises through every volley, holds the last shell, then returns 
  }
 });
 
-test('Photos premiere in order and never share a cabinet, even inside a fade',()=>{
- for(let n=0;n<=16;n++)for(const side of [9,4,5,10,19]){
+test('Short albums premiere in order and never share a cabinet, even inside a fade',()=>{
+ for(let n=0;n<FULL_ALBUM;n++)for(const side of [9,4,5,10,19]){
   const {events,reel}=runningOrder(n,side);
   const times=new Set([0,30,45,46.5779,46.578,46.91,51.866,54,56.01,95]);
   for(const list of events)for(const e of list){
@@ -282,15 +282,56 @@ test('Photos premiere in order and never share a cabinet, even inside a fade',()
   }
  }
 });
+test('All 19 cabinets carry a full album through every cut, fade and gallery turn',()=>{
+ assert.equal(FULL_ALBUM,14);
+ for(const side of [9,4,5,10,19])for(const n of [14,15,16]){
+  const {events,reel}=runningOrder(n,side);
+  const pairs=companions(n);
+  assert.equal(pairs.length,19-n);
+  assert.equal(new Set(pairs.flat()).size,pairs.length*2);
+  assert.deepEqual(reel.map(row=>row[1]),Array.from({length:n},(_,i)=>i));
+  const times=new Set([cuts.corner,25.4,29,46.57799,46.578,51.866,95]);
+  for(const e of events.flat()){
+   assert.ok(e.frame>=0&&e.frame<n);
+   for(const t of [e.start,e.at,e.start+e.span]){
+    times.add(t-.00001);times.add(t);times.add(t+.00001)
+   }
+  }
+  for(const t of times){
+   if(t<cuts.corner)continue;
+   const wall=events.map(list=>galleryProgram(list,t,n));
+   const slots=wall.filter(Boolean).map(f=>f.num);
+   assert.equal(slots.length,19);
+   assert.equal(new Set(slots).size,n);
+   for(const [id,mirror] of pairs)assert.equal(wall[id].num,wall[mirror].num);
+   for(const f of wall)if(f)assert.ok(f.prior<n&&f.num<n);
+   const showing=id=>new Set([wall[id].num,...(wall[id].x<1?[wall[id].prior]:[])]);
+   for(const p of showing(22))assert.ok(!showing(4).has(p));
+  }
+  const diptych=reel.filter(([t])=>t>=cuts.corner&&t<cuts.east)
+   .flatMap(([t])=>[4,22].map(id=>boxProgram(events[id],t+.1).num));
+  assert.equal(diptych.length,n>14?6:4);
+  assert.equal(new Set(diptych).size,diptych.length);
+ }
+});
+test('Only a short album uses commercial artwork to fill empty positions',()=>{
+ for(const side of [9,4,5,10,19])for(let n=0;n<FULL_ALBUM;n++){
+  const {events}=runningOrder(n,side);
+  for(const t of [29,45,46.578,66]){
+   const slots=events.map(list=>galleryProgram(list,t,n)).filter(Boolean).map(f=>f.num);
+   assert.equal(slots.length,19);
+   assert.equal(slots.filter(f=>f>=HOUSE).length,19-n)
+  }
+  if(n>=3)assert.ok(boxProgram(events[22],cuts.corner+.1).num<n)
+ }
+});
 test('The last hero switch resolves quickly and a neighbour keeps a different photo',()=>{
  const {events}=runningOrder(14,9);
  const screen=(id,t)=>boxProgram(events[id],t);
  assert.equal(screen(19,25.11).x,1);
  assert.equal(screen(19,25.11).num,13);
  assert.notEqual(screen(13,20.24).num,screen(10,20.24).num);
- // The narrow sign preserves its native typography. Photo 2 now gets
- // a larger portrait cabinet and never doubles as a sliver beside photo 11.
- assert.equal(screen(13,20.24).num,HOUSE+3);
+ assert.ok(screen(13,20.24).num<14);
  assert.equal(screen(15,20.24).num,2);
 });
 
@@ -415,8 +456,9 @@ test('The close umbrella crosses the wide view and clears before suspended drops
  assert.deepEqual(read(-.085),[1,1,1]);
  const stopped=cues.rainTime.value;assert.equal(cues.fieldScale.value,1);
  assert.deepEqual(cues.eyeLine.value.toArray(),[p[0],p[5],p[1],p[2]]);
- const trailing=read(.82);
- assert.ok(trailing[0]>.4&&trailing[0]<.9);
+ const trailing=read(.535);
+ assert.ok(Math.abs(trailing[0]-.5)<1e-8);
+ assert.deepEqual(read(.82),[0,1,1]);
  assert.deepEqual(trailing.slice(1),[1,1]);
  assert.deepEqual(read(1.285),[0,1,1]);assert.equal(cues.rainTime.value,stopped);
  assert.deepEqual(read(2.38),[0,0,1]);freeTime(52)
@@ -428,7 +470,7 @@ test('Both device profiles keep the full foreground bubble layout and the moving
   const rain=layer.scene.children[0],seed=rain.geometry.getAttribute('seed'),p=rain.geometry.getAttribute('spawn');
   const near=[];
   for(let i=0;i<seed.count;i++)if(seed.getZ(i)>1)near.push([p.getX(i),p.getY(i),p.getZ(i),seed.getX(i)]);
-  assert.equal(near.length,77);
+  assert.equal(near.length,94);
   assert.ok(near.some(([x,y,z,r])=>x<0&&r>.8)&&near.some(([x,y,z,r])=>x>0&&r>.8));
   layouts.push(near);rain.geometry.dispose();rain.material.dispose();layer.buffer.dispose()
  }

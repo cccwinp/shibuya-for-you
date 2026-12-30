@@ -61,33 +61,36 @@ export function opening(sites,p){
  }
  return best
 }
-export function direct(t,origin,sites,u,reduced=false,side=9){
+export function direct(t,origin,sites,u,reduced=false,side=9,stepLift=0){
  const T=(a,b)=>clamp((t-a)/(b-a));
  const S=(a,b)=>ease(T(a,b));
  // A short acceleration with a long, quiet landing. Zero velocity at both
  // ends, independent of how many frames the browser can present.
  const impulse=(a,b)=>{const s=T(a,b);return 1.-(1.-s)**4*(1.+4.*s)};
- // The piano has a clear attack, then a long decay. Movement begins on
- // the transient, but the far wall stays soft while the rain catches it.
- const attack=impulse(0,.626);
- const approach=.067*attack+.933*S(.056,1.923);
+ // Keep the close pass through the first portrait. Meet the existing
+ // portrait track at rest, before the first change of billboard.
+ const join=S(1.39,2.248);
+ const eye=origin[5]-stepLift*join;
+ const approach=.067*impulse(0,.626)+.933*S(.056,1.923);
+ const pushIn=(a,b)=>reduced?S(a,b):mix(S(a,b),approach,join);
  const reply=reduced?S(2.55,4.98):.82*S(cut.echo-.298,cut.echo+.346)+.18*S(2.384,cut.corner);
  const frame=(id,...args)=>sight(sites[id],...args);
  let a,dist=49;
  u.dream.value=S(-1.14,7.55)*(1.-.59*S(39.91,45));
- u.soften.value=(S(-.636,-.479)-S(-.451,-.293))*.139;
- u.exposure.value=.998-.211*S(-.409,-.292)+.188*(reduced?S(0,1.164):.34*attack+.66*S(0,1.164))-.036*S(15,25)+.058*S(38,44);
+ u.soften.value=reduced?0:(S(-.588,-.32)-S(-.179,.42))*.22;
+ const quiet=reduced?S(-.409,-.292):S(-.409,-.264);
+ u.exposure.value=.998-.211*quiet+.188*S(reduced?0:-.044,1.164)-.036*S(15,25)+.058*S(38,44);
  if(t<cut.corner&&side!==9){
   // Optional look from another approach. All four routes share the first
   // piano onset and meet at the next bar without resetting the visitor.
-  const h=S(-1.285,5.12),push=reduced?S(-.64,2.337):approach,left=reply;
+  const h=S(-1.285,5.12),push=pushIn(-.64,2.337),left=reply;
   const [endX,endZ,endY,fa,fb,next,d]=({
    19:[-6.82,-.939,4.65,36.8,24.5,9,41],
    10:[-2.31,6.81,3.29,34.7,31.67,10,33],
    4:[-4.82,-.188,6.55,23.1,21.1,22,54],
    5:[-4.77,1.81,7.08,21.25,25,4,60]
   })[side];
-  const x=mix(origin[0],endX,h),z=mix(origin[1],endZ,h),y=mix(origin[5],endY,h);
+  const x=mix(origin[0],endX,h),z=mix(origin[1],endZ,h),y=mix(eye,endY,h);
   const target=mix(fa,fb,left),fov=mix(origin[4],target,push);
   const one=frame(side,x,z,y,fov,side===10?.102:-.063,-.006,-.68);
   const two=frame(next,x,z,y,fov,side===10?-.072:.043,-.013,1.063);
@@ -96,11 +99,11 @@ export function direct(t,origin,sites,u,reduced=false,side=9){
  }else if(t<cut.corner){
   // Keep the ground, horizon and peripheral lights continuous through the
   // sound cut. A small sign is legible before it expands to fill the tower.
-  const h=S(-1.28,cut.corner),push=reduced?S(-.409,2.248):approach;
+  const h=S(-1.28,cut.corner),push=pushIn(-.409,2.248);
   const start=[...origin.slice(0,6),0];
   let x=mix(origin[0],-4.71,h),z=mix(origin[1],-1.179,h);
-  let y=mix(origin[5],3.971,h)+.97*S(.642,2.246)*(1.-S(2.387,3.712));
-  const left=reply,rise=reduced?S(-.99,.711):1;
+  let y=mix(eye,3.971,h)+.97*S(.642,2.246)*(1.-S(2.387,3.712));
+  const left=reply,rise=S(-.99,.711);
   const fov=mix(origin[4],19.96,push)-2.26*left;
   const gazeA=frame(9,x,z,y,fov,-.017+.066*push,.023,-.81*push);
   const gazeB=frame(11,x,z,y,fov,-.074,.012,1.41);
@@ -173,20 +176,17 @@ export function direct(t,origin,sites,u,reduced=false,side=9){
  }else{
   a=rail(t);dist=43+148*(S(28.63,30.719)-S(37.78,41.32));
  }
- if(!reduced&&t<2.402){
-  const yaw=origin[2],start=[...origin.slice(0,6),0];
-  // The near layer moves in parallax on the note, before the
-  // focal length closes in. Only then do we see the portrait clearly.
+ if(!reduced&&t<2.172){
+  const turn=S(-.331,.741),yaw=origin[2];
+  const start=[origin[0]-.126*turn*Math.cos(yaw)-.077*turn*Math.sin(yaw),
+   origin[1]+.126*turn*Math.sin(yaw)-.077*turn*Math.cos(yaw),yaw+.008*turn,
+   origin[3]+.013*turn,origin[4]-.98*turn,origin[5]+.019*turn,-.007*turn];
+  // Carry the street across the cut, then rack from the water to the face.
   const focus=frame(side,origin[0],origin[1],origin[5],origin[4]);
-  const angle=Math.max(Math.abs(delta(yaw-focus[2])),Math.abs(origin[3]-focus[3]));
-  const lead=angle>.26?S(0,Math.min(1.82,.89+angle*.79)):.097*attack+.903*S(.04,1.864);
-  const lens=a[4],toward=.154*attack*(1.-S(.413,1.64));
-  const slip=.051*S(0,.68)*(1.-S(.68,1.512));
+  const rotate=side!==9||Math.abs(delta(yaw-focus[2]))>.285||Math.abs(origin[3]-focus[3])>.219;
+  const lead=rotate?S(-.267,1.327):S(.195,2.172);
   a=between(start,a,lead);
-  a[0]+=Math.cos(yaw)*slip-Math.sin(yaw)*toward;
-  a[1]-=Math.sin(yaw)*slip+Math.cos(yaw)*toward;
-  a[4]=lens;
-  const macro=S(-.597,-.315)*(1.-S(.072,.791));
+  const macro=S(-.586,-.19)*(1.-S(.085,.857));
   dist=1./mix(1./dist,1./.721,macro);
  }
  if(!reduced){

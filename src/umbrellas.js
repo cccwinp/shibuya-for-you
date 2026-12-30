@@ -120,8 +120,14 @@ export function umbrellas(scene,g,lite,lead=false,pavement={value:0}){
     }
     void main(){
      vec3 ray=normalize(xyz-cameraPosition);
-     vec3 n=normalize(skin);
-     if(dot(n,ray)>0.)n=-n;
+     #if BLUE
+      // Flat silk panels meet at the ribs. Keep the clear umbrellas'
+      // smooth vinyl normals on the rest of the street.
+      vec3 n=normalize(cross(dFdx(xyz),dFdy(xyz)));
+     #else
+      vec3 n=normalize(skin);
+      if(dot(n,ray)>0.)n=-n;
+     #endif
      float fres=pow(1.-abs(dot(n,ray)),2.34);
      float edge=fract(mark.z+.5)-.5;
      float seam=1.-smoothstep(.004,.029,abs(edge));
@@ -132,7 +138,6 @@ export function umbrellas(scene,g,lite,lead=false,pavement={value:0}){
      base+=vec3(.06,.037,.018)*step(.5,fract(mark.z*.125));
      float a=.181+.32*fres+seam*.09+trim*.42;
      #if BLUE
-      // Dark blue silk and a single pale binding, close to the lens.
       float fold=.5+.5*cos(6.283*mark.z);
       float runoff=.5+.5*cos(67.2*mark.z+mark.y*13.);
       base=vec3(.006,.013,.027)*(.53+.38*fold+.088*runoff);
@@ -144,10 +149,8 @@ export function umbrellas(scene,g,lite,lead=false,pavement={value:0}){
      base*=1.-.6*quiet;
      vec3 lamps=incident(xyz,n,-ray,.212+.523*trim+.486*seam,1.34+1.06*fres);
      base+=lamps+flare*(.21+.81*trim)+screenCast*.035;
-     // The close canopy fills the frame even on automatic quality.
-     // Keep its wet surface at every setting. Distant vinyl uses the
-     // individual bead shader only on the cinema preset.
-     if((BLUE==1||cinema>.5)&&mark.x==0.&&mark.y>.09){
+     #if !BLUE
+     if(cinema>.5&&mark.x==0.&&mark.y>.09){
       float near=1.-smoothstep(3.,9.,length(cameraPosition-xyz));
       vec3 drop=dropsOnGore(vec2(mark.z*.624,mark.y),29.);
       float wet=drop.z*near*smoothstep(.13,.61,mark.y);
@@ -157,7 +160,6 @@ export function umbrellas(scene,g,lite,lead=false,pavement={value:0}){
       base+=wet*bead;
       a+=wet*.439;
      }
-     #if !BLUE
       // The ribs sit just below the clear membrane. Keep a narrow
       // contact shadow and a broken wet glint on its illuminated side.
       if(mark.x==0.&&mark.y>.08&&cinema>.5){

@@ -12,12 +12,8 @@ function integral(t,d){
  if(t>d)return t-d*.5;
  let x=t/d;return d*x*x*x*(1-.5*x)
 }
-// Hold every visible clock for the fraction of silence after the wipe.
-// Audio and input processing keep running. The next sample is anchored
-// to the music even if a slow browser skips across the onset.
-export function visualTime(t,reduced=false){
- return !reduced&&t<0?Math.min(t,STILL):t
-}
+// Only the crowd and water brake to rest. Foreground motion, the switch
+// of focus and the panels continue on the score clock during the silence.
 export function rainTravel(t){
  return Math.min(0,-integral(STILL-t,.121))+integral(t-27.99,1.46)
 }
@@ -29,13 +25,13 @@ export function streetTravel(t){
 }
 export function stopTime(t,origin,base,reduced){
  const wet=cues.held.value=ease((t-STILL+.121)/.121)*(1.-ease((t-27.99)/1.46));
- const seen=ease((t+.77)/.424)*(1.-ease((t-1.29)/1.02));
+ const seen=ease((t+.719)/.421)*(1.-ease((t-1.29)/1.02));
  cues.fieldScale.value=clamp(Math.tan((origin[4]||50.6)*Math.PI/360)/Math.tan(50.6*Math.PI/360),.19,1.56);
  const rain=rainTravel(t);
  cues.rainTime.value=base+rain-rainTravel(-1.285);
  cues.flight.value=rain;
  cues.macro.value=reduced?0:seen;
- cues.transition.value=reduced?0:ease((t+1.268)/.119)*(1-ease((t-.58)/.69));
+ cues.transition.value=reduced?0:ease((t+1.268)/.119)*(1-ease((t-.29)/.49));
  cues.scoreTime.value=t;
  cues.optics.value=clamp(.56+.152*wet+.493*seen+.15*ease((t-28)/1.34)-.382*ease((t-32.)/3.));
  cues.eyeLine.value.set(origin[0],origin[5],origin[1],origin[2]);
@@ -111,7 +107,7 @@ const vertex=`
     float tele=smoothstep(1.46,5.52,projectionMatrix[1][1]);
     vis=held*pulse*(.6+.46*spark)*(.31+.74*tele)*(1.-smoothstep(6.72,8.39,length(p-cameraPosition)));
     vis*=1.-smoothstep(4.83,5.725,abs(p.y-cameraPosition.y));
-    vis*=smoothstep(-.32,.14,t)*(1.-smoothstep(24.72,27.91,t));
+    vis*=smoothstep(-.44+.166*spark,.24+.47*spark,t)*(1.-smoothstep(24.72,27.91,t));
    }
   }
   vec4 mv=viewMatrix*vec4(p,1.);
@@ -129,11 +125,19 @@ const vertex=`
   if(hero)fade*=mix(1.,smoothstep(.193,.443,length(bounds)),smoothstep(.28,.961,scoreTime));
   float physical=hero?fieldScale*(.00283+size*size*.01286):pearl?.006+.032*size*size:.00065+.00225*size*size;
   if(mist)physical*=.51;
+  // Start each pearl at a different time. The close beads stay motionless
+  // throughout the silence and clear the centre on the first push.
+  float arrive=1.-smoothstep(.08,.945,scoreTime);
+  if(hero)physical*=1.-arrive*.205;
+  if(pearl){
+   float birth=smoothstep(-.26+.18*spark,.52+.36*spark,scoreTime);
+   physical*=mix(.29,1.33,birth)-.33*smoothstep(1.,2.32,scoreTime);
+  }
   float radius=physical*k;
   float coc=clamp(abs(1./max(z,.428)-1./focusM)*.019,0.,.017);
   float bokeh=coc*(.64+.25*held);
-  if(hero)bokeh*=mix(.488,1.,smoothstep(.464,.953,scoreTime));
-  if(pearl)bokeh*=.764;
+  if(hero)bokeh*=mix(.79,1.,smoothstep(.464,.953,scoreTime));
+  if(pearl)bokeh*=mix(.49,.764,smoothstep(.68,2.22,scoreTime));
   // A narrow moving streak gathers light along its length. Do not
   // spread the energy of the falling rain across a whole bokeh disc.
   if(!hero&&!pearl)bokeh*=mix(mist?.64:.39,1.,held);
@@ -155,6 +159,8 @@ const vertex=`
   gl_Position=clip;
   float soft=clamp(bokeh/max(.0001,r),0.,1.);
   float intensity=hero?1.:pearl?.753:min(.77,.193+.49*radius/px.y);
+  if(hero)intensity*=1.-.147*arrive;
+  if(pearl)intensity*=1.+.26*(1.-smoothstep(1.,2.31,scoreTime));
   intensity*=fade*vis*min(1.,z*1.14+.221);
   intensity*=hero?1.-.641*soft:pearl?1.-.749*soft:1.-.91*soft;
   if(!hero&&!pearl){
@@ -305,8 +311,9 @@ export class RainPlate{
   // Keep a few well separated large glints, including on compact phones.
   near.push([-.386,.168,.726,.891],[.322,.203,.648,.844],[-.171,-.202,.782,.84],
     [.069,-.172,.618,.755],[.53,-.171,.855,.963]);
+  near.push([.152,.071,.708,1.032],[-.324,-.069,.704,.683],[.033,.166,.679,.461],[.196,-.193,.761,.47],[-.089,.114,.711,.598]);
   const rand=random(8757);
-  for(let tries=0;near.length<77&&tries<260;tries++){
+  for(let tries=0;near.length<94&&tries<260;tries++){
    const x=(rand()-.5)*1.682,y=(rand()-.5)*.908;
    if(x*x+y*y<.011||near.some(([a,b,d])=>(x-a/d)**2+(y-b/d)**2<.0044))continue;
    const z=.625+rand()**1.516*.797,r=near.length<34?.484+rand()*.263:.154+rand()*.315;

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HOUSE,cuts,boxProgram,runningOrder,nowPlaying} from '../src/sequence.js';
+import {HOUSE,cuts,SILENCE,boxProgram,runningOrder,nowPlaying} from '../src/sequence.js';
 import {direct} from '../src/director.js';
-import {rainTravel,streetTravel,visualTime,STILL,stopTime,freeTime} from '../src/suspended.js';
+import {rainTravel,streetTravel,STILL,stopTime,freeTime} from '../src/suspended.js';
 import {Score,BREATH} from '../src/score.js';
 import * as T from 'three';
 import {walkers} from '../src/walkers.js';
@@ -14,53 +14,77 @@ for (const [id,...pos] of [[9,-18.1,15.7,-46.6],[11,-31.3,19.6,-46.3],
 const origin=[-.616,3.089,.306,.162,50.6,1.687],routes=[4,5,9,10,19];
 function sample(t,side=9,reduced=false){
  const u=Object.fromEntries(['focusM','dream','soften','exposure'].map(k=>[k,{value:0}]));
- const clock=visualTime(t,reduced);
- const pose=direct(clock,origin,sites,u,reduced,side);
- return {pose,focus:u.focusM.value,fov:pose[4],u,rain:rainTravel(clock)};
+ const pose=direct(t,origin,sites,u,reduced,side);
+ return {pose,focus:u.focusM.value,fov:pose[4],u,rain:rainTravel(t)};
 }
-test('After the wipe every approach holds through the last silent fraction of a second',()=>{
- assert.equal(STILL,-.288);
- assert.equal(visualTime(-BREATH),-BREATH);
- for(const side of routes){
-  const held=sample(STILL,side);
-  assert.ok(Math.abs(held.focus-.721)<1e-8);
-  for(const t of [-.287,-.261,-.226,-.2,-.08,-.0001])assert.deepEqual(sample(t,side),held);
-  assert.ok(rainTravel(STILL-.1)<held.rain);
- }
- assert.equal(visualTime(-.1,true),-.1);
- assert.equal(visualTime(.02),.02);
-});
-test('The piano starts a near move before focus travels from the rain to the portrait',()=>{
- const start=sample(0),first=sample(1/60),shoulder=sample(1/3),end=sample(.65);
- assert.equal(start.fov,origin[4]);
- assert.ok(first.fov<start.fov);
- assert.ok(shoulder.fov>46 && shoulder.fov<48);
- assert.ok(end.fov>41 && end.fov<43);
- assert.ok(sample(.22).focus<1 && shoulder.focus>.9 && shoulder.focus<1.21);
- assert.ok(end.focus>4 && end.focus<9 && sample(.8).focus>45);
- assert.ok(sample(1/3,9,true).focus>25);
- const travel=Math.hypot(shoulder.pose[0]-origin[0],shoulder.pose[1]-origin[1]);
- assert.ok(travel>.10 && travel<.31);
- assert.ok(sample(1.925).fov<20 && sample(2.337).fov===sample(1.925).fov);
- for(const side of routes){
-  let last=sample(0,side);
-  for(let f=1;f<=48;f++){
-   const here=sample(f/60,side);
-   assert.ok(here.fov<last.fov && here.focus>0);
-   last=here;
+test('The rain stays in place while the umbrella glides through the last silent frames',()=>{
+ assert.equal(SILENCE,-.288);
+ assert.equal(STILL,-.237);
+ assert.ok(rainTravel(SILENCE)<0);
+ const wasShow=globalThis.SHOW,wasQA=globalThis.QA;
+ globalThis.SHOW=true;globalThis.QA=false;
+ try{
+  for(const small of [false,true]){
+   const scene=new T.Scene(),people=walkers(scene,small,new T.PerspectiveCamera(69,16/9,.089,768));
+   const silk=scene.children.find(m=>m.material?.defines?.BLUE===1);
+   assert.ok(silk);
+   const x=origin[0],z=origin[1],cos=Math.cos(origin[2]),sin=Math.sin(origin[2]);
+   function lane(t,reduced=false){
+    stopTime(t,origin,51,reduced);
+    people(51+streetTravel(t),{x,z});
+    if(silk.geometry.instanceCount===0)return null;
+    const p=silk.geometry.getAttribute('loc');
+    return (p.getX(0)-x)*cos-(p.getY(0)-z)*sin
+   }
+   assert.equal(lane(-BREATH),null);
+   const held=lane(STILL),rain=cues.rainTime.value;
+   const crowd=people.casters.map(a=>[a.X,a.Z,a.angle]);
+   for(const t of [-.226,-.2,-.08,-.0001,0,.1,.22]){
+    assert.ok(Math.abs(lane(t)-held+2.57*(t-STILL))<1e-6);
+    assert.equal(cues.rainTime.value,rain);
+    assert.equal(cues.held.value,1);
+    assert.deepEqual(people.casters.map(a=>[a.X,a.Z,a.angle]),crowd)
+   }
+   assert.equal(lane(.79),null);
+   assert.equal(lane(-.1,true),null);
+   assert.equal(cues.macro.value,0)
   }
+ }finally{
+  freeTime(0);
+  if(wasShow===undefined)delete globalThis.SHOW;else globalThis.SHOW=wasShow;
+  if(wasQA===undefined)delete globalThis.QA;else globalThis.QA=wasQA
  }
 });
-test('In each approach the note leaves droplets in focus and the push lands before the reply',()=>{
+test('The binding softens first. The rain stays in focus over the piano onset',()=>{
+ const macro=sample(-.19),start=sample(0),first=sample(1/60),shoulder=sample(1/3);
+ assert.equal(sample(-.32).u.soften.value,.22);
+ assert.ok(Math.abs(macro.focus-.721)<1e-9);
+ assert.equal(start.focus,macro.focus);
+ assert.equal(sample(.085).focus,start.focus);
+ assert.ok(first.fov<start.fov&&start.fov<origin[4]);
+ assert.ok(shoulder.fov>49&&shoulder.fov<50&&shoulder.focus>.93&&shoulder.focus<.97);
+ assert.ok(sample(.65).focus>3&&sample(.65).focus<4);
+ assert.ok(sample(.86).focus>48);
+ assert.ok(sample(1/3,9,true).focus>25);
+ assert.ok(Math.hypot(shoulder.pose[0]-origin[0],shoulder.pose[1]-origin[1])>.10);
+ assert.ok(Math.abs(sample(1.38).fov-35.392)<.002);
+ assert.ok(Math.abs(sample(2.248).fov-19.96)<1e-8)
+});
+test('Five entrances return to the existing portrait track before the next screen changes',()=>{
  for(const side of routes)for(const fps of [15,24,30,48,60,90,120]){
   for(const phase of [.02,.47,.91]){
    const at=f=>sample((f+phase)/fps,side);
-   const a=at(-1),b=at(0);
-   assert.equal(a.fov,origin[4]);
-   assert.ok(b.fov<a.fov&&Math.abs(a.focus-b.focus)<1e-9);
+   let last=at(-1);
+   for(let f=0;f<=2.25*fps;f++){
+    const b=at(f);
+    assert.ok(b.fov<=last.fov+1e-8&&Math.abs(b.fov-last.fov)*fps<45);
+    assert.ok(b.focus>0&&Math.abs(1/b.focus-1/last.focus)*fps<3.0);
+    if(!f)assert.ok(b.fov<last.fov&&Math.abs(last.focus-b.focus)<1e-9);
+    last=b
+   }
    assert.ok(at(Math.floor(.2*fps)).focus<1.07);
    assert.ok(at(Math.ceil(.88*fps)).focus>25);
-   assert.equal(at(Math.ceil(1.93*fps)).fov,sample(2.24,side).fov)
+   assert.ok(Math.abs(at(Math.ceil(2.25*fps)).fov-sample(2.248,side).fov)<1e-9)
   }
  }
 });

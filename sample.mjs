@@ -4,11 +4,19 @@ export const sampleText=['YOUR NAME','YOUR MESSAGE','YOUR SIGNATURE'];
 const cards=[
  // title             trim   ground     lit edge    centre    accent      rotation
  ['YOUR','PHOTO',     680,'#160c2a','#fa305c','#611039','#ffab63',-32],
- ['YOUR','PORTRAIT',  800,'#060c31','#35c2fa','#203896','#c5edff',35],
+ ['YOUR','STORY',     880,'#091932','#1ab8d0','#1c537b','#d5f9fb', 16],
+ ['YOUR','PORTRAIT',  800,'#060c31','#35c2fa','#203896','#c5edff', 35],
+ ['ADD A','PHOTO',    790,'#321327','#fa6946','#9d303d','#ffdc98',-26],
+ ['YOUR','STORY',     780,'#001c32','#12c1b1','#115a71','#9cffea', 17],
  ['ADD A','PHOTO',    510,'#151030','#fa7494','#943053','#ffdfa1',-57],
  ['YOUR','STORY',     810,'#011e2e','#15c8c9','#12626c','#a5eff4',-13],
- ['YOUR','PHOTO',     810,'#290b21','#ed4a55','#872443','#ffc574',32],
- ['YOUR','MOMENT',    510,'#171339','#897af6','#442678','#f9a3c8',54],
+ ['YOUR','PHOTO',     810,'#1f1029','#f6a259','#91365b','#ffe4bc', 37],
+ ['YOUR','SMILE',     810,'#090e29','#6278ee','#263882','#f3bdff',-18],
+ ['YOUR','PHOTO',     810,'#290b21','#ed4a55','#872443','#ffc574', 32],
+ ['YOUR','STORY',     640,'#17132e','#ec649e','#72275a','#ffdbb0',-24],
+ ['ADD A','PHOTO',    936,'#02162f','#3690f2','#1c338c','#a0e3ff', 20],
+ ['YOUR','MOMENT',    510,'#171339','#897af6','#442678','#f9a3c8', 54],
+ ['YOUR','PORTRAIT',  510,'#290f2a','#ff595a','#93374a','#ffe0a4',-26],
  ['ADD A','PHOTO',    810,'#02132e','#2d87ed','#213b9e','#77faf5',-17],
  ['YOUR','PHOTO',     810,'#1e0d21','#fe593b','#732734','#ffcc83',-43]
 ];
