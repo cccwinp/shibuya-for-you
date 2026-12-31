@@ -133,7 +133,11 @@
     <div class="albumActions">
      <button type="button" id="choose">选择整组照片</button><button id="more">添加</button><button id="resetAlbum">恢复初始</button>
     </div>
-    <p id="albumTip">最多 16 张，按顺序登上街头。点选一张作为压轴。</p>
+    <p id="albumTip">最多 16 张，按屏幕比例自动排布。点照片可指定压轴。</p>
+    <div id="layoutTools" hidden>
+     <div role="group" aria-label="照片排布"><button id="fitAuto" type="button">自动适配</button><button id="fitSource" type="button">按原顺序</button></div>
+     <div id="layoutHint"></div>
+    </div>
     <div id="frames"></div>
     <input type="file" id="pictures" multiple accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif" hidden>
     <label for="note" class="edtitle">明信片题字<span>未填亮屏祝福时，这句也会上屏</span></label>
@@ -145,11 +149,25 @@
      <label for="cue" class="edtitle">播放起点<span>秒，第 30 秒是烟花重拍</span></label><input id="cue" type="number" step="0.1" value="0" min="0" inputmode="decimal">
     </details>
     <label class="postOnly shareOption"><input type="checkbox" id="compactExport">导出时精简照片，减小分享文件</label>
-    <p class="saveHelp">导出的网页包含选中的照片、文字和配乐，收到文件的人可以查看。请只分享有权使用的内容。</p>
+    <p class="saveHelp">取景只改变显示范围。导出的网页仍包含完整照片、文字和配乐。请只分享有权公开的内容。</p>
    </div>
    <footer id="edfoot"><span role="status" id="feedback" aria-live="polite"></span>
     <div><button id="export" class="action secondary">导出网页</button><button id="try" class="action primary">应用并预览</button></div>
    </footer>
+  </section>
+  <section id="photoTool" hidden aria-labelledby="photoTitle">
+   <div id="proof"><div id="cropBox" tabindex="0" role="group" aria-label="放大后拖动或用方向键移动照片">
+    <img id="cropGlow" alt="" draggable="false"><img id="cropPhoto" alt="当前照片" draggable="false">
+   </div></div>
+   <div id="tuning">
+    <div class="editHead"><h2 id="photoTitle">调整照片</h2><button type="button" id="exitTune" aria-label="取消调整">取消</button></div>
+    <p id="cueLabel"></p>
+    <div class="moveRow"><button type="button" id="earlier">前移</button><button type="button" id="later">后移</button><button type="button" id="ending">设为压轴</button></div>
+    <div class="zoomLabel"><label for="photoZoom">缩放 <output id="zoomValue" for="photoZoom"></output></label><button id="fitReset" type="button">恢复全图</button></div>
+    <input type="range" id="photoZoom" min="100" max="300" value="100" step="1">
+    <p id="panTip">默认完整显示。放大后可拖动照片，超出屏幕的部分会被裁掉。</p>
+    <button type="button" id="saveTune" class="action primary">完成</button>
+   </div>
   </section>
  </section>
  <!-- /performance -->

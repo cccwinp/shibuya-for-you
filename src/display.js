@@ -10,6 +10,7 @@ import {diode} from './diode.js';
 import {HOUSE,galleryProgram,runningOrder,nowPlaying} from './sequence.js';
 import {HouseAds,channels} from './house.js';
 import {lettering} from './ads.js';
+import {diptych} from './layout.js';
 
 const vertexShader=`
  varying vec2 board;
@@ -129,22 +130,23 @@ function measure(img) {
  }
  color.multiplyScalar(1/k);return {grid:photometry(c),cast:color,edges:regionAverage(c)}
 }
-export function prepareAlbum(items,handheld=false,cache=new Map()){
+export function prepareAlbum(items,handheld=false,cache=new Map(),photos=[]){
  const loader=new T.TextureLoader();
  const limit=handheld?(items.length>9?956:1192):1752;
  const economical=tightMemory(handheld)&&items.length>6;
  // Keep no more than three full-camera images decoding at once.
  const result=new Array(items.length);let cursor=0;
- async function decode(row,fit){
+ async function decode(row,fit,rect,key){
   const texture=await loader.loadAsync(row);
-  const img=texture.image,k=fit/Math.max(img.width,img.height);
-  if(k<1){
-   const out=canvas(Math.max(1,Math.round(img.width*k)),Math.max(1,Math.round(img.height*k)));
-   out.imageSmoothingQuality='high';out.drawImage(img,0,0,out.canvas.width,out.canvas.height);
+  const img=texture.image,[x,y,w,h]=rect||[0,0,1,1];
+  const width=w*img.width,height=h*img.height,k=Math.min(1,fit/Math.max(width,height));
+  if(rect||k<1){
+   const out=canvas(Math.max(1,Math.round(width*k)),Math.max(1,Math.round(height*k)));
+   out.imageSmoothingQuality='high';out.drawImage(img,x*img.width,y*img.height,width,height,0,0,out.canvas.width,out.canvas.height);
    texture.image=out.canvas;texture.needsUpdate=true;
   }
   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-  return {src:row,fit,texture,aspect:texture.image.width/texture.image.height,...measure(texture.image)}
+  return {src:row,fit,key,texture,aspect:texture.image.width/texture.image.height,...measure(texture.image)}
  }
  async function queue(){
   while(cursor<items.length){
@@ -152,8 +154,9 @@ export function prepareAlbum(items,handheld=false,cache=new Map()){
    const old=cache.get(row);
    // A street ad and a slide may have identical pixels but different crops.
    // Never reuse a smaller texture for the closing image on a low-RAM phone.
-   const ready=old?.fit===fit?old.ready:decode(row,fit);
-   cache.set(row,{fit,ready});
+   const rect=photos[i]?.rect,key=rect?.join(',');
+   const ready=old?.fit===fit&&old.key===key?old.ready:decode(row,fit,rect,key);
+   cache.set(row,{fit,ready,key});
    result[i]={...await ready}
   }
  }
@@ -162,6 +165,20 @@ export function prepareAlbum(items,handheld=false,cache=new Map()){
 const replacements={0:19,7:10,3:11,1:9,2:9};
 const pulse=age=>1.-ease((age-.061)/.249);
 const travel=(age,id)=>ease((age+.238)/3.025)*(id===19?1.766:.943);
+// Reuse the existing LED shader and light sampling for paired prints. The
+// original textures stay available for solo cues and the tap-to-view gallery.
+function pairedPrint(a,b,layout,limit){
+ const {row,combined}=layout;
+ const w=Math.round(limit*Math.min(1,combined)),h=Math.round(limit*Math.min(1,1/combined));
+ const c=canvas(w,h),split=row?Math.round(h*a.aspect):Math.round(w/a.aspect);
+ c.imageSmoothingQuality='high';
+ c.drawImage(a.texture.image,0,0,row?split:w,row?h:split);
+ if(row)c.drawImage(b.texture.image,split,0,w-split,h);
+ else c.drawImage(b.texture.image,0,split,w,h-split);
+ const texture=new T.CanvasTexture(c.canvas);
+ texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+ return {texture,aspect:w/h,eye:new T.Vector2(.5,.5),...measure(c.canvas)}
+}
 export class Screens{
  frame={};
  constructor(data){this.gift=new Dedication(data);this.letters=new Tickers(this.gift.copy.lines);this.panels=[];this.screen=[];this.frames=[];this.sites=[];this.dirty=false;this.master=0;this.titles=lettering()}
@@ -180,10 +197,43 @@ export class Screens{
   const n=this.frames.length;
   this.graphic=!this.commercials.length;
   this.house.prepare(this.sites,this.score.events,n,this.graphic);
+  this.pairPhotos();
   for(const m of this.panels){m.userData.index=0;m.userData.signal=null;m.userData.left=m.userData.right=null}
+ }
+ pairPhotos(){
+  for(const print of this.pairs?.values()||[])print.texture.dispose();
+  const pairs=this.pairs=new Map(),frames=this.frames;
+  if(!this.auto||frames.length<2)return;
+  // Reprise an earlier landscape alongside a new one. Keep the second
+  // image off neighbouring walls and the finale on its own at all times.
+  const neighbours={11:[9,14,15,16,17,18,19],17:[9,11,16,18,19],8:[10,12,13,20],6:[4,5,21,22,23],19:[9,11,14,15,16,17,18]};
+  const seen=new Set();
+  for(const id of [11,19,17,8,6]){
+   const {w,h}=this.sites[id],events=this.score.events;
+   const nearby=new Set(neighbours[id].flatMap(k=>events[k].map(e=>e.frame)));
+   for(const {frame:i,at} of events[id]){
+    const key=id*HOUSE+i;
+    if(i>=frames.length-1||pairs.has(key)||pairs.size>=7)continue;
+    let best,other;
+    for(let k=0;k<frames.length-1;k++){
+     if(k===i||nearby.has(k)||seen.has(k))continue;
+     if(id===11||id===19){
+      if(!this.score.reel.some(([t,num])=>num===k&&t<at))continue;
+      if(id===19&&(frames[i].aspect<1.25||frames[k].aspect<1.25||this.score.events[11].some(e=>e.frame===i)))continue
+     }
+     const layout=diptych(w/h,frames[i].aspect,frames[k].aspect);
+     if(layout&&(!best||layout.fill>best.fill)){best=layout;other=k}
+    }
+    if(best){
+     pairs.set(key,pairedPrint(frames[i],frames[other],best,id===19?1320:id===11?1000:608));
+     seen.add(other)
+    }
+   }
+  }
  }
  // Include the off-screen album and captions, even during a context reset.
  *textures(){
+  for(const pair of this.pairs.values())yield pair.texture;
   yield* new Set([...this.commercials,...this.frames].map(f=>f.texture));
   for(const a of this.house.cache.values())yield a.texture;
   yield* this.titles;yield* this.gift.pages;
@@ -194,7 +244,8 @@ export class Screens{
  preload(renderer){
   for(const t of this.textures())renderer.initTexture(t)
  }
- replace(frames,keepFull=false,focus=[]){
+ replace(frames,keepFull=false,focus=[],auto=false){
+  this.auto=auto;
   this.keepFull=keepFull;
   const keep=new Set([...(this.commercials||[]),...frames].map(f=>f.texture));
   for(const old of new Set(this.frames.map(f=>f.texture)))if(!keep.has(old))old.dispose();
@@ -267,8 +318,10 @@ export class Screens{
   this.street=t
  }
  expose(m,f){
-  const u=m.uniforms,prev=this.image(f.prior,m),to=this.image(f.num,m);
   const id=m.userData.channel;
+  const u=m.uniforms,pairs=this.auto&&f===this.frame?this.pairs:null;
+  const prev=(f.prior<HOUSE&&pairs?.get(id*HOUSE+f.prior))||this.image(f.prior,m);
+  const to=(f.num<HOUSE&&pairs?.get(id*HOUSE+f.num))||this.image(f.num,m);
   m.visible=true;u.ad.value=0;
   const fit=this.keepFull||id===12?1:(f.fit??0);
   u.keepFull.value=to.campaign?-1:fit;u.priorFit.value=prev.campaign?-1:fit;

@@ -62,9 +62,9 @@ async function start(){
  const bank=SHOW?(await import('./score.js')).soundtrack(data):null;
  if(SHOW){
   const cache=new Map();
-  const [frames,ads]=await Promise.all([prepareAlbum(slates??data.items,small,cache),prepareAlbum(pack.commercials,small,cache)]);
+  const [frames,ads]=await Promise.all([prepareAlbum(slates??data.items,small,cache,data.photos),prepareAlbum(pack.commercials,small,cache)]);
   panels.commercials=ads;
-  panels.replace(frames,data.keepFull,data.focus);
+  panels.replace(frames,data.keepFull,data.focus,data.layout==='auto');
  }
  $('progress').textContent='正在布置街灯…';
  const lamps=city(scene,small,await bronze,panels),bake=enamel(scene,renderer,small),player=view(camera,touch,layout),people=walkers(scene,small,camera),autos=traffic(scene,small),trains=commuter(scene);

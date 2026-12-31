@@ -3,13 +3,13 @@
   "description": "涩谷烟火 · A walk through Shibuya in the rain, with your photos on the screens and fireworks above.",
   "private": true,
   "type": "module",
-  "version": "6.3.2",
+  "version": "6.4.0",
   "scripts": {
     "build": "node build.mjs index.html --public",
     "build:gift": "node build.mjs dist/index.html --gift && node build.mjs dist/studio.html --studio",
     "build:sample": "node build.mjs dist/sample.html --sample",
     "build:street": "node build.mjs dist/street.html --street",
-    "test": "node --test tests/program.test.mjs tests/sky.test.mjs tests/cinema.test.mjs tests/rhythm.test.mjs tests/traffic.test.mjs",
+    "test": "node --test tests/program.test.mjs tests/sky.test.mjs tests/cinema.test.mjs tests/rhythm.test.mjs tests/traffic.test.mjs tests/layout.test.mjs",
     "check:public": "node audit.mjs"
   },
   "engines": {

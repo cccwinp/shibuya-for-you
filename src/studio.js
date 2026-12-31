@@ -2,6 +2,8 @@ import {$,download,canvas} from './util.js';
 import {copyFor} from './dedication.js';
 import {prepareAlbum} from './display.js';
 import {FULL_ALBUM} from './sequence.js';
+import {arrange,slots,panelName} from './layout.js';
+import {photoTool} from './photoTool.js';
 
 // Take the two static segments before startup mutates the DOM. Replacing the
 // sole JSON payload on export never carries an old image, name or track.
@@ -53,7 +55,8 @@ async function jpeg(file){
   c.fillStyle='#171b26';c.fillRect(0,0,c.canvas.width,c.canvas.height);
   c.imageSmoothingQuality='high';c.drawImage(img,0,0,c.canvas.width,c.canvas.height);
   const src=c.canvas.toDataURL('image/jpeg',.921);
-  if(src.length<24)throw new Error('无法读取这张照片');return src
+  if(src.length<24)throw new Error('无法读取这张照片');
+  return {src,w:c.canvas.width,h:c.canvas.height}
  }finally{URL.revokeObjectURL(url)}
 }
 // Re-encode only the outgoing copy, one at a time. The working album and
@@ -80,6 +83,39 @@ export function studio(show){
  const status=msg=>{$('feedback').textContent=msg};
  let boardId=-1;
  let data,remember,mode='replace',busy=false;
+ const sites=show.panels.sites;
+ function orderBy(indices){
+  for(const key of ['items','photos','focus'])if(data[key])data[key]=indices.map(i=>data[key][i])
+ }
+ function sortPhotos(){
+  if(!data.photos?.length)return;
+  if(data.layout==='manual'){
+   const i=data.photos.findIndex(p=>p.order===data.pin);
+   if(i>=0)move(i,data.items.length-1);
+   return
+  }
+  orderBy(arrange(data.photos,sites,data.pin,data.layout==='source'))
+ }
+ function move(i,j){
+  const list=data.items.map((_,k)=>k);
+  list.splice(j,0,...list.splice(i,1));orderBy(list)
+ }
+ function setLayout(layout){
+  data.layout=layout;sortPhotos();render();
+  status(layout==='auto'?'已按屏幕比例安排照片':'已恢复选入顺序'+(data.pin!=null?'，保留指定压轴':''))
+ }
+ $('fitAuto').onclick=()=>setLayout('auto');
+ $('fitSource').onclick=()=>setLayout('source');
+ const tune=photoTool((save,i,j,hero,rect)=>{
+  if(save){
+   data.photos[i]={...data.photos[i],rect:rect||undefined};
+   if(i!==j){
+    move(i,j);data.layout='manual';data.pin=data.photos.at(-1).order
+   }else if(hero)data.pin=data.photos[j].order;
+   render();status('已保存调整')
+  }
+  frames.children[save?j:i]?.querySelector('.tune')?.focus()
+ });
  function lock(value){
   busy=value;panel.setAttribute('aria-busy',String(value));
   for(let btn of panel.querySelectorAll('button'))btn.disabled=value;
@@ -95,21 +131,49 @@ export function studio(show){
  function render(){
   frames.replaceChildren();
   const n=data.items.length;
+  const editable=!!(n&&data.photos?.length===n);
+  const targets=editable?slots(n,sites):[];
+  $('layoutTools').hidden=!editable;
+  $('fitAuto').setAttribute('aria-pressed',data.layout==='auto');
+  $('fitSource').setAttribute('aria-pressed',data.layout==='source');
+  $('layoutHint').textContent=editable?({auto:'比例优先',source:'选入顺序',manual:'手动排序'})[data.layout]+
+   (data.pin!=null?' · 已指定压轴，再点可解除':'')+'。点「调整」可换位或取景。':'';
   const placement=n>=FULL_ALBUM?'楼顶亮起后，19 块屏都放照片。':'空位保留街头广告。';
   $('albumTip').textContent=n?n+' / 16 张　'+placement+'点选一张作压轴。':
-   '选择 1–16 张。选满 '+FULL_ALBUM+' 张，19 块屏都放照片。少于 '+FULL_ALBUM+' 张，空位保留街头广告。';
+   '选 1–16 张，自动适配、默认不裁切。压轴推荐 3:4 竖图。满 '+FULL_ALBUM+' 张后，19 块屏都放照片。';
   data.items.forEach((src,i)=>{
    const slot=document.createElement('div'),pick=document.createElement('button'),drop=document.createElement('button');
    const photo=new Image();photo.src=src;photo.alt='照片 '+(i+1);
-   pick.className='chooseHero';pick.title='设为压轴';pick.setAttribute('aria-pressed',String(i===data.items.length-1));
+   const pinned=editable&&data.photos[i].order===data.pin;
+   pick.className='chooseHero';pick.title=pinned?'解除指定压轴':'设为压轴';pick.setAttribute('aria-pressed',String(i===data.items.length-1));
    const label=document.createElement('span');label.textContent=i===data.items.length-1?'压轴':String(i+1).padStart(2,'0');
-   pick.append(photo,label);
+   if(editable&&data.photos[i].rect){
+    const {w,h,rect:[x,y,a,b]}=data.photos[i];
+    const clip=document.createElement('i'),r=w*a/(h*b);
+    clip.style.cssText='position:absolute;overflow:hidden;inset:0;margin:auto;width:min(100%, '+r*100+'cqh);height:min(100%, '+100/r+'cqw)';
+    photo.style.cssText='width:'+100/a+'%;height:'+100/b+'%;left:'+(-100*x/a)+'%;top:'+(-100*y/b)+'%';
+    clip.append(photo);pick.append(clip)
+   }else pick.append(photo);
+   pick.append(label);
    pick.onclick=()=>{
-    if(i!==data.items.length-1){data.items.push(data.items.splice(i,1)[0]);if(data.focus)data.focus.push(data.focus.splice(i,1)[0]);render();status('已设为压轴照片')}
+    if(editable){data.pin=pinned?undefined:data.photos[i].order;sortPhotos()}else move(i,n-1);
+    render();status(pinned?'已解除指定压轴':'已设为压轴照片')
    };
    drop.className='drop';drop.setAttribute('aria-label','移除照片 '+(i+1));drop.textContent='×';drop.disabled=data.items.length===1;
-   drop.onclick=()=>{if(data.items.length>1){data.items.splice(i,1);data.focus?.splice(i,1);render();status('')}};
-   slot.append(pick,drop);frames.append(slot)
+   drop.onclick=()=>{if(data.items.length>1){
+    if(data.photos?.[i]?.order===data.pin)delete data.pin;
+    data.items.splice(i,1);data.photos?.splice(i,1);data.focus?.splice(i,1);
+    sortPhotos();render();status('')
+   }};
+   slot.append(pick,drop);
+   if(editable){
+    const edit=document.createElement('button'),tag=document.createElement('small');
+    edit.className='tune';edit.textContent='调整';edit.setAttribute('aria-label','调整照片 '+(i+1));
+    edit.onclick=()=>tune.open(src,data.photos[i],targets,i);
+    tag.className='cueTag';tag.textContent=panelName(targets[i].id)+(data.photos[i].rect?' · 已调整':'');
+    slot.append(edit,tag)
+   }
+   frames.append(slot)
   });
   $('audioInfo').textContent=data.audio?'已选择 · '+Math.floor(data.duration)+' 秒':'';
   $('noAudio').hidden=!data.audio;
@@ -119,7 +183,7 @@ export function studio(show){
  function open(){
   remember=show.state;
   show.stop();show.explore.release();
-  data={...show.data,items:show.data.items.slice(),focus:show.data.focus?.slice()};
+  data={...show.data,items:show.data.items.slice(),focus:show.data.focus?.slice(),photos:show.data.photos?.slice()};
   // A fictional display name in the public tour must not travel to a gift.
   if(data.demo){delete data.demo;data.keepFull=true;data.messages=['','','']}
   show.state='edit';show.player.hold(true);show.stateUI();status('');
@@ -132,6 +196,7 @@ export function studio(show){
  }
  function close(){
   if(busy)return;
+  if(!$('photoTool').hidden){tune.cancel();return}
   show.state=remember;show.player.hold(remember==='entry');show.stateUI();$('edit').focus({preventScroll:true})
  }
  function draft(){
@@ -158,11 +223,16 @@ export function studio(show){
  },true);
  $('choose').onclick=()=>{mode='replace';photos.click()};
  $('more').onclick=()=>{mode='more';photos.click()};
- $('resetAlbum').onclick=()=>{data.items=defaults.items.slice();data.keepFull=defaults.keepFull;data.focus=defaults.focus?.slice();render();status('已恢复初始照片')};
+ $('resetAlbum').onclick=()=>{data.items=defaults.items.slice();data.keepFull=defaults.keepFull;data.focus=defaults.focus?.slice();
+  data.photos=defaults.photos?.slice();data.pin=defaults.pin;data.layout=defaults.layout;render();status('已恢复初始照片')};
  photos.onchange=async()=>{
   const chosen=Array.from(photos.files);photos.value='';
   if(!chosen.length)return;
   const rows=mode==='more'?data.items.slice():[];
+  const info=rows.length?(data.photos?.slice()||show.panels.frames.map(({texture},order)=>({
+   order,w:texture.image.width,h:texture.image.height
+  }))):[];
+  let order=Math.max(-1,...info.map(p=>p.order))+1;
   lock(true);
   let read=0,repeated=0,failed=0;
   try{
@@ -170,12 +240,15 @@ export function studio(show){
     if(rows.length===16)break;
     status('正在处理 '+(i+1)+' / '+chosen.length);
     try{
-     const photo=await jpeg(file);
-     if(rows.includes(photo)){repeated++;continue}
-     rows.push(photo);read++
+     const {src,w,h}=await jpeg(file);
+     if(rows.includes(src)){repeated++;continue}
+     rows.push(src);info.push({w,h,order:order++});read++
     }catch{failed++}
    }
-   if(read){data.items=rows;data.keepFull=true;delete data.focus;render()}
+   if(read){
+    if(mode==='replace'||!data.items.length||!data.layout){data.layout='auto';delete data.pin}
+    data.items=rows;data.photos=info;data.keepFull=true;delete data.focus;sortPhotos();render()
+   }
    const messages=[];
    if(read)messages.push('已选择 '+rows.length+' 张');
    if(repeated)messages.push('已跳过 '+repeated+' 张重复照片');
@@ -196,12 +269,11 @@ export function studio(show){
   const album=draft();lock(true);status('准备预览…');
   if(!show.sound.muted)show.sound.enable();
   try{
-   const reuse=!show.data.demo&&album.items.length===show.data.items.length&&album.items.every((file,i)=>file===show.data.items[i]);
-   const cache=new Map([...show.panels.commercials,...show.panels.frames].map(f=>[f.src,{fit:f.fit,ready:f}]));
-   const loaded=reuse?show.panels.frames:await prepareAlbum(album.items,show.small,cache);
+   const cache=new Map([...show.panels.commercials,...show.panels.frames].map(f=>[f.src,{fit:f.fit,key:f.key,ready:f}]));
+   const loaded=await prepareAlbum(album.items,show.small,cache,album.photos);
    await show.sound.custom(album.audio);
    show.panels.gift.set(album);
-   show.panels.replace(loaded,album.keepFull,album.focus);show.data=album;
+   show.panels.replace(loaded,album.keepFull,album.focus,album.layout==='auto');show.data=album;
    show.panels.letters.set(show.panels.gift.copy.lines);show.preload?.();
    boardId=visit;
    lock(false);show.street();
